@@ -375,6 +375,8 @@ describe('campaigns and couples', () => {
       ['GET', '/api/admin/c/1'], ['GET', '/api/admin/c/1/invitations'], ['POST', '/api/admin/c/1/invitations'], ['PATCH', '/api/admin/c/1/invitations/1'],
       ['DELETE', '/api/admin/c/1/invitations/1'], ['PUT', '/api/admin/c/1/content'], ['PUT', '/api/admin/c/1/design'], ['PUT', '/api/admin/c/1/whatsapp'],
       ['POST', '/api/admin/c/1/import/commit'], ['GET', '/api/admin/c/1/csv/planner.csv'], ['PUT', '/api/admin/c/1/photos/hero'], ['GET', '/api/admin/c/999'],
+      ['GET', '/api/admin/c/1/budget'], ['PUT', '/api/admin/c/1/budget'], ['POST', '/api/admin/c/1/budget/lines'], ['PATCH', '/api/admin/c/1/budget/lines/1'],
+      ['DELETE', '/api/admin/c/1/budget/lines/1'], ['POST', '/api/admin/c/1/budget/lines/1/quotes'], ['PATCH', '/api/admin/c/1/budget/quotes/1'], ['DELETE', '/api/admin/c/1/budget/quotes/1'],
     ]
     for (const [method, path] of others) {
       const res = await call(path, { method, json: method === 'GET' ? undefined : { guestName: 'x', csv: 'name\nx' }, cookie: danaCookie })
@@ -386,6 +388,50 @@ describe('campaigns and couples', () => {
     const vdInvite = (await (await asOwner('/api/admin/c/1/invitations')).json()).invitations[0]
     expect((await call(`/api/admin/c/${danaId}/invitations/${vdInvite.id}`, { method: 'PATCH', json: { guestName: 'Hijacked' }, cookie: danaCookie })).status).toBe(404)
     expect((await call(`/api/admin/c/${danaId}/invitations/${vdInvite.id}`, { method: 'DELETE', cookie: danaCookie })).status).toBe(404)
+  })
+
+  it('each campaign keeps a private budget that adds up, and no one else can reach it', async () => {
+    const budget = (path: string, init: Init = {}) => call(`/api/admin/c/${danaId}/budget${path}`, { ...init, cookie: danaCookie })
+    expect((await call(`/api/admin/c/${danaId}/budget`)).status).toBe(401)
+    expect(await (await budget('')).json()).toMatchObject({ gift: 0, lines: [] })
+
+    expect((await budget('', { method: 'PUT', json: { guests: 50, gift: 300, ceiling: 40_000, ownLow: 1000, ownHigh: 5000 } })).status).toBe(200)
+    expect((await budget('/lines', { method: 'POST', json: { kind: 'income', name: 'Family', amount: 10_000 } })).status).toBe(201)
+    await budget('/lines', { method: 'POST', json: { name: 'Music', listPrice: 8000, amount: 6000, paid: 1000, closed: true } })
+    const withVenue = await (await budget('/lines', { method: 'POST', json: { name: 'Venue' } })).json()
+    const venue = withVenue.lines.at(-1).id
+    await budget(`/lines/${venue}/quotes`, { method: 'POST', json: { name: 'Garden', fee: 5000, perGuest: 100 } })
+    const quoted = await (await budget(`/lines/${venue}/quotes`, { method: 'POST', json: { name: 'Loft', fee: 2000, perGuest: 80 } })).json()
+    const [garden, loft] = quoted.lines.at(-1).quotes
+    const chosen = await (await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { chosen: true } })).json()
+    expect(chosen.lines.at(-1).quotes.map((q: { name: string, chosen: boolean }) => [q.name, q.chosen])).toEqual([['Garden', false], ['Loft', true]])
+    expect(chosen).toMatchObject({ guests: 50, gift: 300, ceiling: 40_000, ownLow: 1000, ownHigh: 5000 })
+
+    // Bad values are refused whole, with a message.
+    for (const json of [{ name: '' }, { name: 'A', amount: -5 }, { name: 'A', amount: 'lots' }]) {
+      const res = await budget('/lines', { method: 'POST', json })
+      expect([json, res.status, (await res.json()).data.code]).toEqual([json, 400, 'invalid_budget'])
+    }
+    expect((await budget('', { method: 'PUT', json: { guests: 1.5 } })).status).toBe(400)
+    expect((await budget('', { method: 'PUT', json: { ownLow: 9000 } })).status).toBe(400) // above the most they would add
+    expect((await budget('/lines/999999', { method: 'PATCH', json: { name: 'x' } })).status).toBe(404)
+
+    // The owner's own campaign has its own budget; the couple's ids do not work there, nor the other way round.
+    const mine = await (await asOwner('/api/admin/c/1/budget/lines', { method: 'POST', json: { name: 'Owner only', amount: 1 } })).json()
+    const ownerLine = mine.lines.at(-1).id
+    expect((await budget(`/lines/${ownerLine}`, { method: 'PATCH', json: { name: 'Hijacked' } })).status).toBe(404)
+    expect((await budget(`/lines/${ownerLine}`, { method: 'DELETE' })).status).toBe(404)
+    expect((await budget(`/lines/${ownerLine}/quotes`, { method: 'POST', json: { name: 'Mine' } })).status).toBe(404)
+    expect((await asOwner(`/api/admin/c/1/budget/quotes/${garden.id}`, { method: 'PATCH', json: { chosen: true } })).status).toBe(404)
+    expect((await asOwner(`/api/admin/c/1/budget/quotes/${garden.id}`, { method: 'DELETE' })).status).toBe(404)
+    const after = await (await asOwner('/api/admin/c/1/budget')).json()
+    expect(after.lines.map((l: { name: string }) => l.name)).toEqual(['Owner only'])
+    expect((await asOwner(`/api/admin/c/1/budget/lines/${ownerLine}`, { method: 'DELETE' })).status).toBe(200)
+
+    const final = await (await budget('')).json()
+    expect(final.lines.map((l: { name: string }) => l.name)).toEqual(['Family', 'Music', 'Venue'])
+    expect(final.lines.at(-1).quotes).toHaveLength(2)
+    expect((await call(`/admin/c/${danaId}/budget`, { cookie: danaCookie })).status).toBe(200)
   })
 
   it('owner-only actions are refused to a couple, even on their own campaign', async () => {

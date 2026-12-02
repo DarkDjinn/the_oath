@@ -187,6 +187,7 @@ textarea.field { min-height: 6.5rem; resize: vertical; line-height: 1.5; }
   --a-details: #e2b01e;  --a-details-ink: #2b2000;
   --a-design: #157a66;   --a-design-ink: #ffffff;
   --a-settings: #6a4bb8; --a-settings-ink: #ffffff;
+  --a-budget: #b32d6b;   --a-budget-ink: #ffffff;
   --a-sec: var(--a-guests);
   --a-sec-ink: var(--a-guests-ink);
   /* Text and focus in the section colour must stay readable on white. */
@@ -210,6 +211,7 @@ textarea.field { min-height: 6.5rem; resize: vertical; line-height: 1.5; }
 .admin.sec-details { --a-sec: var(--a-details); --a-sec-ink: var(--a-details-ink); --a-sec-text: #8a6500; }
 .admin.sec-design { --a-sec: var(--a-design); --a-sec-ink: var(--a-design-ink); }
 .admin.sec-settings { --a-sec: var(--a-settings); --a-sec-ink: var(--a-settings-ink); }
+.admin.sec-budget { --a-sec: var(--a-budget); --a-sec-ink: var(--a-budget-ink); }
 html:has(.admin) { background-color: #f7f8fb; color-scheme: light; scrollbar-color: #c5cbdb #f7f8fb; }
 
 .admin ::selection { background: color-mix(in srgb, var(--a-sec) 22%, #fff); color: var(--a-ink); }
@@ -252,6 +254,7 @@ html:has(.admin) { background-color: #f7f8fb; color-scheme: light; scrollbar-col
 .a-tab-details { --tab: var(--a-details); --tab-ink: var(--a-details-ink); }
 .a-tab-design { --tab: var(--a-design); --tab-ink: var(--a-design-ink); }
 .a-tab-settings { --tab: var(--a-settings); --tab-ink: var(--a-settings-ink); }
+.a-tab-budget { --tab: var(--a-budget); --tab-ink: var(--a-budget-ink); }
 
 .a-btn {
   display: inline-flex;

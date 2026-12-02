@@ -159,9 +159,21 @@ try {
   const table = await text('.list')
   check('guest list shows the answers just given', table.includes('דניאל כהן') && table.includes('Attending') && table.includes('Declined'))
   await fits('guest list, desktop')
-  for (const tab of ['import', 'details', 'design', 'settings']) { await open(`/admin/c/1/${tab}`); await fits(`${tab} tab, desktop`) }
+  await api('PUT', '/api/admin/c/1/budget', { guests: 50, gift: 300, ceiling: 8000, ownLow: 1000, ownHigh: 2000 })
+  const venue = (await api('POST', '/api/admin/c/1/budget/lines', { name: 'Venue' })).lines.at(-1).id
+  await api('POST', `/api/admin/c/1/budget/lines/${venue}/quotes`, { name: 'Garden', fee: 5000, perGuest: 100 })
+  await open('/admin/c/1/budget')
+  check('the budget shows what is left after gifts', (await text('[data-test=balance]')) === '₪15,000')
+  await js(`document.querySelector('.opt input[type=radio]').click()`)
+  await sleep(600)
+  check('choosing a quote recalculates what is left', (await text('[data-test=balance]')) === '₪5,000' && (await text('[data-test=money-out]')) === '₪10,000')
+  check('the bottom line is judged against the couple\'s limits', (await text('[data-test=verdict]')).includes('You add nothing') && (await text('[data-test=ceiling]')).includes('₪2,000 over'))
+  await js(`document.querySelector('[aria-label="One guest more"]').click()`)
+  await sleep(1200)
+  check('one more guest changes both sides, and is saved', (await text('[data-test=balance]')) === '₪5,200' && (await api('GET', '/api/admin/c/1/budget')).guests === 51)
+  for (const tab of ['import', 'budget', 'details', 'design', 'settings']) { await open(`/admin/c/1/${tab}`); await fits(`${tab} tab, desktop`) }
   await size(390, 844)
-  for (const tab of ['', '/import', '/details', '/design', '/settings']) { await open(`/admin/c/1${tab}`); await fits(`${tab.slice(1) || 'guests'} tab, phone`) }
+  for (const tab of ['', '/import', '/budget', '/details', '/design', '/settings']) { await open(`/admin/c/1${tab}`); await fits(`${tab.slice(1) || 'guests'} tab, phone`) }
   await open('/admin'); await fits('campaigns list, phone')
 
   console.log('\nRecords')

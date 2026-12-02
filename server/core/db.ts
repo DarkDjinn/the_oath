@@ -150,6 +150,46 @@ const MIGRATIONS: Migration[] = [
       update.run(JSON.stringify(readDesign(stored, row.slug)), row.id)
     }
   },
+
+  // 8: a private budget for each campaign: expected income, expenses, and suppliers' quotes to compare.
+  `
+  CREATE TABLE budget_settings (
+    campaign_id INTEGER PRIMARY KEY,
+    guests      INTEGER NOT NULL,
+    gift        INTEGER NOT NULL DEFAULT 0,
+    ceiling     INTEGER,
+    own_low     INTEGER,
+    own_high    INTEGER,
+    updated_at  TEXT NOT NULL
+  );
+  CREATE TABLE budget_lines (
+    id          INTEGER PRIMARY KEY,
+    campaign_id INTEGER NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
+    name        TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    list_price  INTEGER,
+    amount      INTEGER,
+    paid        INTEGER NOT NULL DEFAULT 0,
+    closed      INTEGER NOT NULL DEFAULT 0 CHECK (closed IN (0, 1)),
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+  );
+  CREATE INDEX budget_lines_campaign ON budget_lines (campaign_id, id);
+  CREATE TABLE budget_quotes (
+    id          INTEGER PRIMARY KEY,
+    campaign_id INTEGER NOT NULL,
+    line_id     INTEGER NOT NULL,
+    name        TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    fee         INTEGER NOT NULL DEFAULT 0,
+    per_guest   INTEGER NOT NULL DEFAULT 0,
+    chosen      INTEGER NOT NULL DEFAULT 0 CHECK (chosen IN (0, 1)),
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+  );
+  CREATE INDEX budget_quotes_campaign ON budget_quotes (campaign_id, line_id, id);
+  `,
 ]
 
 /** The event details the site had before campaigns existed. Date and venue are still placeholders. */

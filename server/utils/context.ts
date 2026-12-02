@@ -1,10 +1,11 @@
 import type { EventHandlerRequest, H3Event } from 'h3'
 import type { SessionInfo } from '#shared/campaign'
 import { canAccess, getSession, type Session } from '../core/auth'
+import { getBudget } from '../core/budget'
 import { contentOf, getCampaign, getCampaignBySlug, toAdminCampaign, toPublic, type CampaignRow } from '../core/campaigns'
 import { openDatabase, type DB } from '../core/db'
 import { NotFoundError, ValidationError } from '../core/errors'
-import { listInvitations, toAdmin, type InvitationRow } from '../core/invitations'
+import { computeStats, listInvitations, toAdmin, type InvitationRow } from '../core/invitations'
 import { findPhotos } from '../core/photos'
 import { SendQueue, type SenderKey } from '../core/sender'
 import { fakeTransport, whatsapp } from '../core/whatsapp'
@@ -146,6 +147,13 @@ export function adminView(event: H3Event, campaign: CampaignRow, row: Invitation
 export function allAdminViews(event: H3Event, campaign: CampaignRow) {
   return listInvitations(useDb(), campaign.id).map(row => adminView(event, campaign, row))
 }
+
+/** How many are invited and how many said yes so far, to show beside the budget's own guest estimate. */
+export function guestListCounts(campaignId: number) {
+  const stats = computeStats(listInvitations(useDb(), campaignId))
+  return { invited: stats.invited, confirmed: stats.confirmedAttendees }
+}
+export const budgetView = (campaign: CampaignRow) => getBudget(useDb(), campaign.id, guestListCounts(campaign.id))
 
 export function invitationId(event: H3Event): number {
   const id = Number(getRouterParam(event, 'id'))

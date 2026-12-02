@@ -19,6 +19,7 @@ useHead(() => ({ title: campaignName(campaign.value), htmlAttrs: { lang: 'en', d
 const tabs = [
   { id: 'guests', to: `/admin/c/${cid}`, label: 'Guests' },
   { id: 'import', to: `/admin/c/${cid}/import`, label: 'Import' },
+  { id: 'budget', to: `/admin/c/${cid}/budget`, label: 'Budget' },
   { id: 'details', to: `/admin/c/${cid}/details`, label: 'Details' },
   { id: 'design', to: `/admin/c/${cid}/design`, label: 'Design' },
   { id: 'settings', to: `/admin/c/${cid}/settings`, label: 'Settings' },

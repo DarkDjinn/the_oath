@@ -2,6 +2,7 @@ import { CONTENT_LIMITS, DEFAULT_WHATSAPP, defaultContent, rsvpClosed, type Admi
 import { colourProblems, normaliseDesign, readDesign, type Design } from '../../shared/themes'
 import { isLanguage, LANGUAGES, MAX_EXTRA_GUESTS, type Language, type PhotoInfo } from '../../shared/types'
 import { hashPassword } from './auth'
+import { deleteBudget } from './budget'
 import type { DB } from './db'
 import { NotFoundError, ValidationError } from './errors'
 
@@ -259,6 +260,7 @@ export function setPassword(db: DB, id: number, password: unknown): void {
 export function deleteCampaign(db: DB, id: number): void {
   getCampaign(db, id)
   db.transaction(() => {
+    deleteBudget(db, id)
     db.prepare('DELETE FROM invitation_events WHERE campaign_id = ?').run(id)
     db.prepare('DELETE FROM design_versions WHERE campaign_id = ?').run(id)
     db.prepare('DELETE FROM invitations WHERE campaign_id = ?').run(id)
