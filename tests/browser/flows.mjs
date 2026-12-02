@@ -167,7 +167,7 @@ try {
   await js(`document.querySelector('.opt input[type=radio]').click()`)
   await sleep(600)
   check('choosing a quote recalculates what is left', (await text('[data-test=balance]')) === '₪5,000' && (await text('[data-test=money-out]')) === '₪10,000')
-  check('the bottom line is judged against the couple\'s limits', (await text('[data-test=verdict]')).includes('You add nothing') && (await text('[data-test=ceiling]')).includes('₪7,000 under the ₪17,000'))
+  check('the bottom line is judged against the couple\'s limits', (await text('[data-test=verdict]')).includes('cover everything') && (await text('[data-test=ceiling]')).includes('₪7,000 under the ₪17,000'))
   const hire = (await api('POST', '/api/admin/c/1/budget/lines', { name: 'Hire', amount: 3000 })).lines.at(-1).id
   const garden = (await api('GET', '/api/admin/c/1/budget')).lines.find(l => l.id === venue).quotes[0].id
   await api('PATCH', `/api/admin/c/1/budget/quotes/${garden}`, { effects: [{ lineId: hire, amount: 0 }] })
