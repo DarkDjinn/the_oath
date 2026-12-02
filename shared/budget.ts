@@ -37,8 +37,6 @@ export interface Budget {
   guests: number
   /** The gift they expect from each guest, on average. */
   gift: number
-  /** The most the couple wants the wedding to cost. */
-  ceiling: number | null
   /** What they would add from their own pocket: gladly up to `ownLow`, at the very most `ownHigh`. */
   ownLow: number | null
   ownHigh: number | null
@@ -105,6 +103,11 @@ export function standing(balance: number, limits: Pick<Budget, 'ownLow' | 'ownHi
   if (limits.ownLow !== null && add <= limits.ownLow) return 'easy'
   if (limits.ownHigh !== null) return add <= limits.ownHigh ? (limits.ownLow === null ? 'easy' : 'stretch') : 'over'
   return limits.ownLow !== null ? 'over' : 'short'
+}
+
+/** The most the wedding can cost: everything coming in, plus the most the couple would add themselves. */
+export function mostToSpend(summary: Pick<BudgetSummary, 'moneyIn'>, limits: Pick<Budget, 'ownHigh'>): number | null {
+  return limits.ownHigh === null ? null : summary.moneyIn + limits.ownHigh
 }
 
 /** "₪1,795", "−₪18,705". */

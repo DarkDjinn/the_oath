@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BUDGET_LIMITS, balanceWith, chosenQuote, formatMoney, lineAmount, quoteTotal, standing, summarise, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote } from '#shared/budget'
+import { BUDGET_LIMITS, balanceWith, chosenQuote, formatMoney, lineAmount, mostToSpend, quoteTotal, standing, summarise, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote } from '#shared/budget'
 
 const { campaign, api } = useCampaignAdmin()
 const { data } = await useAsyncData(`budget-${campaign.value.id}`, () => useRequestFetch()<Budget>(`${api}/budget`))
@@ -10,7 +10,6 @@ const budget = ref(data.value) as Ref<Budget>
 const guests = ref<number | ''>(budget.value.guests)
 const gift = ref<number | ''>(budget.value.gift)
 // The couple's own limits: empty means "not set".
-const ceiling = ref<number | ''>(budget.value.ceiling ?? '')
 const ownLow = ref<number | ''>(budget.value.ownLow ?? '')
 const ownHigh = ref<number | ''>(budget.value.ownHigh ?? '')
 const limit = (value: number | '') => (value === '' ? null : valid(value, BUDGET_LIMITS.money) ? value : undefined)
@@ -19,11 +18,12 @@ const live = computed<Budget>(() => ({
   ...budget.value,
   guests: valid(guests.value, BUDGET_LIMITS.guests) ? guests.value : budget.value.guests,
   gift: valid(gift.value, BUDGET_LIMITS.money) ? gift.value : budget.value.gift,
-  ceiling: limit(ceiling.value) === undefined ? budget.value.ceiling : limit(ceiling.value)!,
   ownLow: limit(ownLow.value) === undefined ? budget.value.ownLow : limit(ownLow.value)!,
   ownHigh: limit(ownHigh.value) === undefined ? budget.value.ownHigh : limit(ownHigh.value)!,
 }))
 const summary = computed(() => summarise(live.value))
+/** What comes in plus the most the couple would add: the wedding cannot cost more than this. */
+const cap = computed(() => mostToSpend(summary.value, live.value))
 
 const failure = ref('')
 const notice = ref('')
@@ -41,10 +41,10 @@ function planSave() {
 }
 async function saveSettings() {
   if (!valid(guests.value, BUDGET_LIMITS.guests) || !valid(gift.value, BUDGET_LIMITS.money)) return
-  const limits = { ceiling: limit(ceiling.value), ownLow: limit(ownLow.value), ownHigh: limit(ownHigh.value) }
-  if (limits.ceiling === undefined || limits.ownLow === undefined || limits.ownHigh === undefined) return
+  const limits = { ownLow: limit(ownLow.value), ownHigh: limit(ownHigh.value) }
+  if (limits.ownLow === undefined || limits.ownHigh === undefined) return
   const now = budget.value
-  if (guests.value === now.guests && gift.value === now.gift && limits.ceiling === now.ceiling && limits.ownLow === now.ownLow && limits.ownHigh === now.ownHigh) return
+  if (guests.value === now.guests && gift.value === now.gift && limits.ownLow === now.ownLow && limits.ownHigh === now.ownHigh) return
   try {
     budget.value = await adminFetch<Budget>(`${api}/budget`, { method: 'PUT', body: { guests: guests.value, gift: gift.value, ...limits } })
     failure.value = ''
@@ -53,7 +53,7 @@ async function saveSettings() {
     failure.value = apiError(e)
   }
 }
-watch([guests, gift, ceiling, ownLow, ownHigh], planSave)
+watch([guests, gift, ownLow, ownHigh], planSave)
 onBeforeUnmount(() => {
   clearTimeout(saveTimer)
   saveSettings()
@@ -199,9 +199,9 @@ function removeQuote() {
             <div><span>Money in</span><strong class="num" data-test="money-in">{{ formatMoney(summary.moneyIn) }}</strong></div>
             <div><span>Money out</span><strong class="num" data-test="money-out">{{ formatMoney(summary.moneyOut) }}</strong></div>
           </div>
-          <div v-if="live.ceiling" class="cap" :class="{ over: summary.moneyOut > live.ceiling }" data-test="ceiling">
-            <div class="cap-bar" role="img" :aria-label="`${Math.round(summary.moneyOut / live.ceiling * 100)}% of the most you want to spend`"><i :style="{ width: `${Math.min(100, summary.moneyOut / live.ceiling * 100)}%` }" /></div>
-            <p class="num">{{ summary.moneyOut > live.ceiling ? `${formatMoney(summary.moneyOut - live.ceiling)} over` : `${formatMoney(live.ceiling - summary.moneyOut)} under` }} the {{ formatMoney(live.ceiling) }} you want to spend at most</p>
+          <div v-if="cap" class="cap" :class="{ over: summary.moneyOut > cap }" data-test="ceiling">
+            <div class="cap-bar" role="img" :aria-label="`${Math.round(summary.moneyOut / cap * 100)}% of the most you can spend`"><i :style="{ width: `${Math.min(100, summary.moneyOut / cap * 100)}%` }" /></div>
+            <p class="num">{{ summary.moneyOut > cap ? `${formatMoney(summary.moneyOut - cap)} over` : `${formatMoney(cap - summary.moneyOut)} under` }} the {{ formatMoney(cap) }} you can spend at most</p>
           </div>
         </section>
         <p v-for="line in undecided" :key="line.id" class="warn"><b><bdi>{{ line.name }}</bdi>: nothing chosen yet.</b> {{ line.amount === null ? 'It is not counted above.' : `Counted as ${formatMoney(line.amount)}.` }}</p>
@@ -229,12 +229,12 @@ function removeQuote() {
 
         <h2>Your limits</h2>
         <div class="a-panel limits">
-          <label><span class="a-label">Most you want to spend (₪)</span><input v-model="ceiling" class="a-field num" type="number" min="0" :max="BUDGET_LIMITS.money" step="1" inputmode="numeric" placeholder="Not set"></label>
           <div class="grid grid-cols-2 gap-3">
             <label><span class="a-label">Glad to add (₪)</span><input v-model="ownLow" class="a-field num" type="number" min="0" :max="BUDGET_LIMITS.money" step="1" inputmode="numeric" placeholder="Not set"></label>
             <label><span class="a-label">At the very most (₪)</span><input v-model="ownHigh" class="a-field num" type="number" min="0" :max="BUDGET_LIMITS.money" step="1" inputmode="numeric" placeholder="Not set"></label>
           </div>
           <p class="muted text-[0.8125rem]">What you would put in from your own pocket when gifts and family do not cover the wedding. Each option on this page is marked against these.</p>
+          <p v-if="cap !== null" class="limits-cap num" data-test="cap">Most you can spend: <b>{{ formatMoney(cap) }}</b><span class="muted"> · {{ formatMoney(summary.moneyIn) }} coming in + {{ formatMoney(live.ownHigh ?? 0) }} of your own</span></p>
         </div>
       </div>
 
@@ -375,6 +375,8 @@ function removeQuote() {
 .cap.over .cap-bar i { background: #ffb4a3; }
 .cap.over p { color: #ffb4a3; opacity: 1; }
 .limits { display: grid; gap: 0.75rem; padding: 0.9rem; }
+.limits-cap { padding-top: 0.75rem; border-top: 1px solid var(--a-line); }
+.limits-cap span { display: block; font-size: 0.8125rem; }
 .io { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.9rem; }
 .io div { padding: 0.5rem 0.65rem; border-radius: 8px; background: rgb(255 255 255 / 0.08); }
 .io span { display: block; font-size: 0.8rem; opacity: 0.75; }

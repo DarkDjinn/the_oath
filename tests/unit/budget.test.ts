@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBudgetLine, createBudgetQuote, deleteBudgetLine, deleteBudgetQuote, getBudget, setBudgetSettings, updateBudgetLine, updateBudgetQuote } from '../../server/core/budget'
 import { createCampaign, deleteCampaign } from '../../server/core/campaigns'
-import { balanceWith, formatMoney, standing, summarise } from '../../shared/budget'
+import { balanceWith, formatMoney, mostToSpend, standing, summarise } from '../../shared/budget'
 import { freshDb } from './helpers'
 
 const LIST = { invited: 40, confirmed: 3 }
@@ -10,7 +10,7 @@ const read = (db: ReturnType<typeof freshDb>, campaignId = 1) => getBudget(db, c
 describe('the budget', () => {
   it('starts empty and plans for everyone invited until the couple sets an estimate', () => {
     const db = freshDb()
-    expect(read(db)).toEqual({ guests: 40, gift: 0, ceiling: null, ownLow: null, ownHigh: null, lines: [], invited: 40, confirmed: 3 })
+    expect(read(db)).toEqual({ guests: 40, gift: 0, ownLow: null, ownHigh: null, lines: [], invited: 40, confirmed: 3 })
     setBudgetSettings(db, 1, { gift: 300 }, 40)
     setBudgetSettings(db, 1, { guests: 50 }, 40)
     expect(read(db)).toMatchObject({ guests: 50, gift: 300 })
@@ -104,16 +104,20 @@ describe('the budget', () => {
 
   it('keeps the couple\'s own limits and judges a shortfall against them', () => {
     const db = freshDb()
-    setBudgetSettings(db, 1, { ceiling: 9000, ownLow: 1300, ownHigh: 3000 }, 40)
+    setBudgetSettings(db, 1, { ownLow: 1300, ownHigh: 3000 }, 40)
     setBudgetSettings(db, 1, { gift: 10 }, 40) // the limits stay when something else is saved
-    expect(read(db)).toMatchObject({ guests: 40, gift: 10, ceiling: 9000, ownLow: 1300, ownHigh: 3000 })
+    expect(read(db)).toMatchObject({ guests: 40, gift: 10, ownLow: 1300, ownHigh: 3000 })
     const limits = read(db)
     expect([0, -1300, -1301, -3000, -3001].map(balance => standing(balance, limits))).toEqual(['covered', 'easy', 'stretch', 'stretch', 'over'])
     expect(standing(-5, { ownLow: null, ownHigh: null })).toBe('short')
     expect([standing(-5, { ownLow: null, ownHigh: 10 }), standing(-11, { ownLow: null, ownHigh: 10 }), standing(-11, { ownLow: 10, ownHigh: null })]).toEqual(['easy', 'over', 'over'])
     expect(() => setBudgetSettings(db, 1, { ownLow: 5000 }, 40)).toThrow(/cannot be less/)
-    setBudgetSettings(db, 1, { ceiling: null, ownLow: null }, 40)
-    expect(read(db)).toMatchObject({ ceiling: null, ownLow: null, ownHigh: 3000 })
+    // The most to spend is what comes in plus the most they would add: 40 guests x 10, and 3000 of their own.
+    expect(mostToSpend(summarise(limits), limits)).toBe(3400)
+    setBudgetSettings(db, 1, { ownLow: null }, 40)
+    expect(read(db)).toMatchObject({ ownLow: null, ownHigh: 3000 })
+    setBudgetSettings(db, 1, { ownHigh: null }, 40)
+    expect(mostToSpend(summarise(read(db)), read(db))).toBeNull()
   })
 
   it('writes money with a shekel sign and a real minus', () => {

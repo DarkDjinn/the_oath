@@ -395,7 +395,7 @@ describe('campaigns and couples', () => {
     expect((await call(`/api/admin/c/${danaId}/budget`)).status).toBe(401)
     expect(await (await budget('')).json()).toMatchObject({ gift: 0, lines: [] })
 
-    expect((await budget('', { method: 'PUT', json: { guests: 50, gift: 300, ceiling: 40_000, ownLow: 1000, ownHigh: 5000 } })).status).toBe(200)
+    expect((await budget('', { method: 'PUT', json: { guests: 50, gift: 300, ownLow: 1000, ownHigh: 5000 } })).status).toBe(200)
     expect((await budget('/lines', { method: 'POST', json: { kind: 'income', name: 'Family', amount: 10_000 } })).status).toBe(201)
     await budget('/lines', { method: 'POST', json: { name: 'Music', listPrice: 8000, amount: 6000, paid: 1000, closed: true } })
     const withVenue = await (await budget('/lines', { method: 'POST', json: { name: 'Venue' } })).json()
@@ -405,7 +405,7 @@ describe('campaigns and couples', () => {
     const [garden, loft] = quoted.lines.at(-1).quotes
     const chosen = await (await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { chosen: true } })).json()
     expect(chosen.lines.at(-1).quotes.map((q: { name: string, chosen: boolean }) => [q.name, q.chosen])).toEqual([['Garden', false], ['Loft', true]])
-    expect(chosen).toMatchObject({ guests: 50, gift: 300, ceiling: 40_000, ownLow: 1000, ownHigh: 5000 })
+    expect(chosen).toMatchObject({ guests: 50, gift: 300, ownLow: 1000, ownHigh: 5000 })
 
     // Bad values are refused whole, with a message.
     for (const json of [{ name: '' }, { name: 'A', amount: -5 }, { name: 'A', amount: 'lots' }]) {

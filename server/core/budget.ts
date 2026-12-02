@@ -46,8 +46,9 @@ function quoteOf(db: DB, campaignId: number, quoteId: unknown): QuoteRow {
   return row
 }
 
-interface SettingsRow { guests: number, gift: number, ceiling: number | null, own_low: number | null, own_high: number | null }
-const settingsOf = (db: DB, campaignId: number) => db.prepare('SELECT guests, gift, ceiling, own_low, own_high FROM budget_settings WHERE campaign_id = ?').get(campaignId) as SettingsRow | undefined
+interface SettingsRow { guests: number, gift: number, own_low: number | null, own_high: number | null }
+/** The table also has a `ceiling` column, no longer used: the most to spend follows from the income and `own_high`. */
+const settingsOf = (db: DB, campaignId: number) => db.prepare('SELECT guests, gift, own_low, own_high FROM budget_settings WHERE campaign_id = ?').get(campaignId) as SettingsRow | undefined
 
 const toQuote = (row: QuoteRow): BudgetQuote => ({ id: row.id, name: row.name, note: row.note, fee: row.fee, perGuest: row.per_guest, chosen: row.chosen === 1 })
 
@@ -60,7 +61,7 @@ export function getBudget(db: DB, campaignId: number, guestList: { invited: numb
     quotes: quotes.filter(q => q.line_id === row.id).map(toQuote),
   }))
   // Until the couple sets an estimate, plan for everyone invited.
-  return { guests: settings?.guests ?? guestList.invited, gift: settings?.gift ?? 0, ceiling: settings?.ceiling ?? null, ownLow: settings?.own_low ?? null, ownHigh: settings?.own_high ?? null, lines, ...guestList }
+  return { guests: settings?.guests ?? guestList.invited, gift: settings?.gift ?? 0, ownLow: settings?.own_low ?? null, ownHigh: settings?.own_high ?? null, lines, ...guestList }
 }
 
 /** The guest estimate, the expected gift and the couple's own limits. Any of them may be sent alone. */
@@ -69,13 +70,12 @@ export function setBudgetSettings(db: DB, campaignId: number, input: unknown, in
   const current = settingsOf(db, campaignId)
   const guests = has(body, 'guests') ? whole(body.guests, 'number of guests', BUDGET_LIMITS.guests) as number : current?.guests ?? invited
   const gift = has(body, 'gift') ? money(body.gift, 'average gift') : current?.gift ?? 0
-  const ceiling = has(body, 'ceiling') ? optionalMoney(body.ceiling, 'most you want to spend') : current?.ceiling ?? null
   const ownLow = has(body, 'ownLow') ? optionalMoney(body.ownLow, 'amount you would add gladly') : current?.own_low ?? null
   const ownHigh = has(body, 'ownHigh') ? optionalMoney(body.ownHigh, 'most you would add') : current?.own_high ?? null
   if (ownLow !== null && ownHigh !== null && ownLow > ownHigh) throw new ValidationError('invalid_budget', 'The most you would add cannot be less than what you would add gladly.')
-  db.prepare(`INSERT INTO budget_settings (campaign_id, guests, gift, ceiling, own_low, own_high, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-              ON CONFLICT (campaign_id) DO UPDATE SET guests = excluded.guests, gift = excluded.gift, ceiling = excluded.ceiling,
-                own_low = excluded.own_low, own_high = excluded.own_high, updated_at = excluded.updated_at`).run(campaignId, guests, gift, ceiling, ownLow, ownHigh, now())
+  db.prepare(`INSERT INTO budget_settings (campaign_id, guests, gift, own_low, own_high, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+              ON CONFLICT (campaign_id) DO UPDATE SET guests = excluded.guests, gift = excluded.gift,
+                own_low = excluded.own_low, own_high = excluded.own_high, updated_at = excluded.updated_at`).run(campaignId, guests, gift, ownLow, ownHigh, now())
 }
 
 function lineFields(body: Record<string, unknown>, current: LineRow | null) {
