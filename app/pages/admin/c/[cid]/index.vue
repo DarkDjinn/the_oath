@@ -382,7 +382,9 @@ const statusLabel: Record<RsvpStatus, string> = { pending: 'No response', attend
 .list td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--a-line); vertical-align: middle; }
 .list tbody tr:last-child td { border-bottom: 0; }
 .list tbody tr:hover { background: var(--a-hover); }
-.actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
+/* The cell stays a table cell, so its bottom line meets the rest of the row; the buttons sit in a row inside it. */
+.actions { text-align: end; white-space: nowrap; }
+.actions .a-btn + .a-btn { margin-inline-start: 0.4rem; }
 
 /* Below tablet width each invitation becomes a labelled block. */
 @media (max-width: 60rem) {
@@ -393,7 +395,8 @@ const statusLabel: Record<RsvpStatus, string> = { pending: 'No response', attend
   .list td[data-label]::before { content: attr(data-label); display: block; color: var(--a-mute); font-size: 0.75rem; }
   .list td:first-child { grid-column: 1 / -1; font-size: 1.0625rem; }
   .list td:first-child::before { display: none; }
-  .list td.actions { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; margin-top: 0.4rem; }
+  .list td.actions { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; white-space: normal; }
+  .actions .a-btn + .a-btn { margin-inline-start: 0; }
 }
 
 .toast {
