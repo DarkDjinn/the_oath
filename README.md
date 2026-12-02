@@ -172,13 +172,23 @@ docker compose cp wedding:/data/backups ./backups                 # copy the bac
 docker compose cp wedding:/data/photos ./photos-backup            # photos are plain files
 ```
 
-A nightly cron entry on the host is enough:
+For a nightly backup, `deploy/backup.sh` does all of this in one go: it takes a checked snapshot of the database, packs it with the photos into `~/backups/the_oath-<date>.tar.gz`, keeps the last 30, and keeps a copy of `.env` beside them. Add it to the host's crontab:
 
 ```cron
-15 3 * * * cd /path/to/the-oath && docker compose exec -T wedding node .output/server/backup.mjs && docker compose cp wedding:/data/backups ./backups
+25 3 * * * ~/the_oath/deploy/backup.sh >> ~/backups/the_oath-backup.log 2>&1
 ```
 
+The archives are on the same disk as the app, so copy them off the server now and then.
+
 **Restore**
+
+From a nightly archive, unpack it first: the database is `backups/nightly/wedding-<timestamp>.db` and the photos are in `photos/`.
+
+```bash
+mkdir restore && tar xzf ~/backups/the_oath-<date>.tar.gz -C restore
+mkdir -p backups && mv restore/backups/nightly/wedding-*.db backups/   # then the steps below
+docker compose cp restore/photos wedding:/data/                   # only if the photos were lost too
+```
 
 ```bash
 docker compose stop wedding
