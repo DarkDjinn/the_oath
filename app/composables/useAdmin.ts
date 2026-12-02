@@ -3,8 +3,9 @@ import { EVENT_TIMEZONE } from '#shared/campaign'
 /** Readable message from a failed API call. */
 export function apiError(error: unknown): string {
   const e = error as { data?: { message?: string }, statusCode?: number }
-  if (e?.data?.message) return e.data.message
-  return e?.statusCode ? 'The request failed. Please try again.' : 'Could not reach the server. Check your connection and try again.'
+  const lang = currentAdminLang()
+  if (e?.data?.message) return translateServerMessage(lang, e.data.message)
+  return translateAdmin(lang, e?.statusCode ? msg('The request failed. Please try again.') : msg('Could not reach the server. Check your connection and try again.'))
 }
 
 /** `$fetch` for the admin API: an expired session returns you to sign-in instead of failing silently. */
@@ -38,7 +39,7 @@ export async function copyText(text: string): Promise<boolean> {
 /** Timestamps are shown in the event's timezone so the server and every browser render the same text. */
 export function formatWhen(iso: string | null): string {
   if (!iso) return ''
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: EVENT_TIMEZONE }).format(new Date(iso))
+  return new Intl.DateTimeFormat(currentAdminLang() === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: EVENT_TIMEZONE }).format(new Date(iso))
 }
 
 export async function signOut() {

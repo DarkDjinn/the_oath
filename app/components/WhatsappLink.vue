@@ -7,6 +7,7 @@ import type { LinkStatus } from '#shared/types'
  */
 const props = defineProps<{ api?: string }>()
 const emit = defineEmits<{ change: [LinkStatus] }>()
+const { t, plain } = useAdminLang()
 
 const statusUrl = props.api ? `${props.api}/whatsapp` : '/api/admin/whatsapp'
 const linkUrl = props.api ? `${props.api}/whatsapp/link` : '/api/admin/whatsapp'
@@ -37,7 +38,7 @@ async function link() {
   finally { busy.value = false }
 }
 async function unlink(ask = true) {
-  if (ask && !window.confirm('Unlink this WhatsApp account? Automatic sending stops until an account is linked again.')) return
+  if (ask && !window.confirm(plain('Unlink this WhatsApp account? Automatic sending stops until an account is linked again.'))) return
   busy.value = true
   try {
     await adminFetch(linkUrl, { method: 'DELETE' })
@@ -53,27 +54,27 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div>
     <template v-if="status.state === 'linked'">
-      <p><span class="a-tag a-tag-attending">Linked</span> <span class="num ml-1 font-semibold">+{{ status.number }}</span></p>
-      <button class="a-btn a-btn-sm mt-3" type="button" :disabled="busy" @click="unlink()">Unlink</button>
+      <p><span class="a-tag a-tag-attending">{{ t('Linked') }}</span> <bdi dir="ltr" class="num ms-1 font-semibold">+{{ status.number }}</bdi></p>
+      <button class="a-btn a-btn-sm mt-3" type="button" :disabled="busy" @click="unlink()">{{ t('Unlink') }}</button>
     </template>
 
     <template v-else-if="status.state === 'pairing' && status.qr">
       <div class="flex flex-wrap items-start gap-5">
-        <img :src="status.qr" width="300" height="300" alt="QR code to link WhatsApp" class="qr rounded-md border border-[var(--a-line)] bg-white">
-        <ol class="max-w-xs list-decimal space-y-1 pl-5">
-          <li>Open WhatsApp on the phone that will send the invitations.</li>
-          <li>Go to <b>Settings → Linked devices → Link a device</b>.</li>
-          <li>Point the phone at this code, from inside WhatsApp. The phone's ordinary camera app cannot link a device.</li>
+        <img :src="status.qr" width="300" height="300" :alt="t('QR code to link WhatsApp')" class="qr rounded-md border border-[var(--a-line)] bg-white">
+        <ol class="max-w-xs list-decimal space-y-1 ps-5">
+          <li>{{ t('Open WhatsApp on the phone that will send the invitations.') }}</li>
+          <li>{{ t('In WhatsApp, go to:') }} <b>{{ t('Settings → Linked devices → Link a device') }}</b></li>
+          <li>{{ t('Point the phone at this code, from inside WhatsApp. The phone\'s ordinary camera app cannot link a device.') }}</li>
         </ol>
       </div>
-      <p class="muted mt-2 text-[0.8125rem]" role="status">Waiting for the scan. The code refreshes by itself and expires after about a minute.</p>
-      <button class="a-btn a-btn-sm mt-3" type="button" :disabled="busy" @click="unlink(false)">Cancel</button>
+      <p class="muted mt-2 text-[0.8125rem]" role="status">{{ t('Waiting for the scan. The code refreshes by itself and expires after about a minute.') }}</p>
+      <button class="a-btn a-btn-sm mt-3" type="button" :disabled="busy" @click="unlink(false)">{{ t('Cancel') }}</button>
     </template>
 
-    <p v-else-if="status.state === 'connecting'" class="muted" role="status">Connecting to WhatsApp…</p>
+    <p v-else-if="status.state === 'connecting'" class="muted" role="status">{{ t('Connecting to WhatsApp…') }}</p>
 
     <template v-else>
-      <button class="a-btn" type="button" :disabled="busy" @click="link">{{ busy ? 'Starting…' : 'Link a WhatsApp account' }}</button>
+      <button class="a-btn" type="button" :disabled="busy" @click="link">{{ busy ? t('Starting…') : t('Link a WhatsApp account') }}</button>
     </template>
 
     <p v-if="error" class="mt-3 text-danger" role="alert">{{ error }}</p>

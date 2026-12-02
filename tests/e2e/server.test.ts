@@ -212,6 +212,24 @@ describe('the guest journey (campaign 1, Victor and Dani)', () => {
     expect(html).not.toContain('דניאל כהן')
   })
 
+  it('shows the admin in Hebrew, right to left, once that language is chosen, and only then', async () => {
+    const english = await (await call('/admin/login')).text()
+    expect(english).toMatch(/<html[^>]*dir="ltr"/)
+    expect(english).toContain('Sign-in name')
+    const hebrew = await (await call('/admin/login', { cookie: 'admin_lang=he' })).text()
+    expect(hebrew).toMatch(/<html[^>]*lang="he"/)
+    expect(hebrew).toMatch(/<html[^>]*dir="rtl"/)
+    expect(hebrew).toContain('שם כניסה')
+    expect(hebrew).not.toContain('Sign-in name')
+    // signed in, the guest list is Hebrew too, and the guest-side language cookie does not change it
+    const guests = await (await call('/admin/c/1', { cookie: `admin_lang=he; ${owner}` })).text()
+    expect(guests).toMatch(/<html[^>]*dir="rtl"/)
+    expect(guests).toContain('הוספת אורח')
+    expect(await (await call('/admin/c/1', { cookie: `lang=he; ${owner}` })).text()).toContain('Add a guest')
+    // the invitation a guest opens does not follow the admin's language
+    expect(await (await call(`/i/${tokenFrom(alexUrl)}`, { cookie: 'admin_lang=he' })).text()).toMatch(/<html[^>]*lang="en"/)
+  })
+
   it('returns 404 for unknown tokens, on the page and the API', async () => {
     const fake = 'A'.repeat(43)
     expect((await call(`/i/${fake}`)).status).toBe(404)

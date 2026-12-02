@@ -36,7 +36,7 @@ describe('CSV import preview', () => {
     const preview = buildPreview('name,plus_one_allowed,language\n,true,\nBob,maybe,\nEve,true,fr\n' + 'x'.repeat(81) + ',false,\n', [])
     expect(preview.rows.map(r => r.row)).toEqual([2, 3, 4, 5])
     expect(preview.rows[0]!.errors[0]).toMatch(/name is empty/)
-    expect(preview.rows[1]!.errors[0]).toMatch(/must be true, false or a number, found "maybe"/)
+    expect(preview.rows[1]!.errors[0]).toMatch(/must be a number, true or false, but this row says "maybe"/)
     expect(preview.rows[2]!.errors[0]).toMatch(/must be he, en or ru/)
     expect(preview.rows[3]!.errors[0]).toMatch(/longer than 80/)
     expect(preview.totals.errors).toBe(4)
@@ -49,15 +49,15 @@ describe('CSV import preview', () => {
 
   it('rejects files without a usable header or without rows', () => {
     expect(buildPreview('', []).fileErrors[0]).toMatch(/empty/)
-    expect(buildPreview('Daniel,true\nAlex,false', []).fileErrors[0]).toMatch(/"name" column/)
-    expect(buildPreview('name,plus_one_allowed\n', []).fileErrors[0]).toMatch(/no guest rows/)
+    expect(buildPreview('Daniel,true\nAlex,false', []).fileErrors[0]).toMatch(/one of them must be "name"/)
+    expect(buildPreview('name,plus_one_allowed\n', []).fileErrors[0]).toMatch(/no guests under them/)
   })
 
   it('warns about repeated names without treating them as the same person', () => {
     const preview = buildPreview('name,plus_one_allowed\nDavid Levi,true\ndavid  levi,false\nNew Guest,false', ['New Guest'])
     expect(preview.rows[0]!.warnings).toEqual([])
     expect(preview.rows[1]!.warnings[0]).toMatch(/Same name as row 2/)
-    expect(preview.rows[2]!.warnings[0]).toMatch(/already exists/)
+    expect(preview.rows[2]!.warnings[0]).toMatch(/already have a guest with this name/)
     expect(preview.totals).toMatchObject({ valid: 3, errors: 0, warnings: 2 })
   })
 })

@@ -81,7 +81,7 @@ export function guestLimitOf(row: Pick<InvitationRow, 'guests_allowed' | 'guest_
 function validateOwnLimit(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
   const n = Number(value)
-  if (!Number.isInteger(n) || n < 0 || n > MAX_EXTRA_GUESTS) throw new ValidationError('guest_limit_invalid', `A guest limit must be between 0 and ${MAX_EXTRA_GUESTS}, or empty to use the campaign's.`)
+  if (!Number.isInteger(n) || n < 0 || n > MAX_EXTRA_GUESTS) throw new ValidationError('guest_limit_invalid', `A guest limit must be between 0 and ${MAX_EXTRA_GUESTS}, or empty to use your usual limit.`)
   return n
 }
 

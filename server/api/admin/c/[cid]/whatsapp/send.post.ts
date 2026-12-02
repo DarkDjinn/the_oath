@@ -10,7 +10,7 @@ import { listInvitations } from '../../../../../core/invitations'
 export default apiHandler(async (event) => {
   const campaign = requireCampaign(event)
   const body = (await readBody(event)) ?? {}
-  if (campaign.status !== 'live') throw createError({ statusCode: 400, message: 'The campaign must be live before invitations are sent, or guests would open a link that is not open yet.', data: { code: 'campaign_not_live' } })
+  if (campaign.status !== 'live') throw createError({ statusCode: 400, message: 'The invitation must be open to guests before it is sent, or they would open a link that does not work yet.', data: { code: 'campaign_not_live' } })
   const key = body.sender === 'platform' ? 'platform' as const : ownSender(campaign.id)
   if (useWhatsapp().status(key).state !== 'linked') throw createError({ statusCode: 400, message: 'That WhatsApp account is not linked.', data: { code: 'sender_not_linked' } })
 

@@ -2,8 +2,9 @@
 import type { LinkStatus, SendProgress } from '#shared/types'
 
 /** The "send to everyone" dialog: choose the sending account, start, watch progress, stop. */
-const props = defineProps<{ api: string, campaignId: number, live: boolean }>()
+const props = defineProps<{ api: string, campaignId: number, live: boolean, isOwner?: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
+const { t, tn, loose } = useAdminLang()
 
 interface Overview {
   own: LinkStatus
@@ -70,61 +71,62 @@ defineExpose({ open })
 <template>
   <dialog ref="dialog" class="a-dialog" @click.self="close" @close="stopPolling">
     <div class="p-5">
-      <h2>Send invitations by WhatsApp</h2>
+      <h2>{{ t('Send invitations by WhatsApp') }}</h2>
 
-      <p v-if="!data" class="muted mt-3" role="status">Loading…</p>
+      <p v-if="!data" class="muted mt-3" role="status">{{ t('Loading…') }}</p>
 
       <!-- A run is going, or has just ended -->
       <template v-else-if="data.progress.state !== 'idle'">
         <p class="mt-3 text-[1.0625rem]">
-          <b class="num">{{ data.progress.sent }}</b> of <b class="num">{{ data.progress.total }}</b> sent<span v-if="data.progress.failed">, <b class="num text-danger">{{ data.progress.failed }}</b> could not be sent</span>.
+          <b>{{ t('{sent} of {total} sent.', { sent: data.progress.sent, total: data.progress.total }) }}</b>
+          <b v-if="data.progress.failed" class="text-danger"> {{ t('{n} could not be sent.', { n: data.progress.failed }) }}</b>
         </p>
         <div class="bar mt-2" role="progressbar" :aria-valuenow="data.progress.sent + data.progress.failed" :aria-valuemax="data.progress.total"><i :style="{ width: `${data.progress.total ? (data.progress.sent + data.progress.failed) / data.progress.total * 100 : 100}%` }" /></div>
-        <p v-if="running" class="muted mt-3" role="status">Sending slowly, one message about every half minute, so the account is not mistaken for spam. You can close this window; sending continues.</p>
-        <p v-else-if="data.progress.state === 'done'" class="mt-3" role="status">Finished. Each guest is marked as sent in the list.</p>
-        <p v-else class="mt-3 text-warn" role="status">{{ data.progress.reason }}</p>
-        <p v-if="data.progress.failed" class="muted mt-2">Guests that failed show the reason under their name in the list.</p>
+        <p v-if="running" class="muted mt-3" role="status">{{ t('Sending slowly, one message about every half minute, so the account is not mistaken for spam. You can close this window; sending continues.') }}</p>
+        <p v-else-if="data.progress.state === 'done'" class="mt-3" role="status">{{ t('Finished. Each guest is marked as sent in the list.') }}</p>
+        <p v-else class="mt-3 text-warn" role="status">{{ loose(data.progress.reason ?? '') }}</p>
+        <p v-if="data.progress.failed" class="muted mt-2">{{ t('Guests that failed show the reason under their name in the list.') }}</p>
         <div class="mt-6 flex justify-end gap-2">
-          <button v-if="running" class="a-btn a-btn-danger" type="button" @click="stop">Stop sending</button>
-          <button v-else-if="data.ready" class="a-btn" type="button" @click="data.progress.state = 'idle'">Send the rest…</button>
-          <button class="a-btn a-btn-primary" type="button" @click="close">Close</button>
+          <button v-if="running" class="a-btn a-btn-danger" type="button" @click="stop">{{ t('Stop sending') }}</button>
+          <button v-else-if="data.ready" class="a-btn" type="button" @click="data.progress.state = 'idle'">{{ t('Send the rest…') }}</button>
+          <button class="a-btn a-btn-primary" type="button" @click="close">{{ t('Close') }}</button>
         </div>
       </template>
 
       <!-- Ready to start -->
       <template v-else>
         <p class="mt-3">
-          <b class="num">{{ data.ready }}</b> {{ data.ready === 1 ? 'guest has' : 'guests have' }} a phone number and no invitation yet.
-          <span v-if="data.withoutPhone" class="muted">{{ data.withoutPhone }} without a phone number will be skipped; send those by hand.</span>
+          {{ tn('{n} guest has a phone number and has not been sent an invitation yet.', '{n} guests have a phone number and have not been sent an invitation yet.', data.ready) }}
+          <span v-if="data.withoutPhone" class="muted">{{ tn('{n} guest without a phone number will be skipped; send that one by hand.', '{n} guests without a phone number will be skipped; send those by hand.', data.withoutPhone) }}</span>
         </p>
-        <p v-if="!live" class="mt-3 text-warn">The campaign is not live yet, so guests could not open their link. Ask the owner to take it live first.</p>
+        <p v-if="!live" class="mt-3 text-warn">{{ t('Your invitation is not open to guests yet, so they could not open their link.') }} {{ isOwner ? t('Open it first, under Settings → Status.') : t('Ask whoever set up your site to open it first.') }}</p>
 
         <fieldset class="mt-4">
-          <legend class="a-label">Send from</legend>
+          <legend class="a-label">{{ t('Send from') }}</legend>
           <label class="option" :class="{ 'is-on': sender === 'own', 'is-off': data.own.state !== 'linked' }">
             <input v-model="sender" type="radio" value="own" :disabled="data.own.state !== 'linked'">
-            <span><b>Our own WhatsApp</b><br>
-              <span v-if="data.own.state === 'linked'" class="muted num">+{{ data.own.number }}</span>
-              <span v-else class="muted">Not linked yet. <NuxtLink class="underline" :to="`/admin/c/${campaignId}/settings#whatsapp`" @click="close">Link it in Settings</NuxtLink>.</span>
+            <span><b>{{ t('Our own WhatsApp') }}</b><br>
+              <bdi v-if="data.own.state === 'linked'" dir="ltr" class="muted num">+{{ data.own.number }}</bdi>
+              <span v-else class="muted">{{ t('Not linked yet.') }} <NuxtLink class="underline" :to="`/admin/c/${campaignId}/settings#whatsapp`" @click="close">{{ t('Link it in Settings') }}</NuxtLink></span>
             </span>
           </label>
           <label class="option mt-2" :class="{ 'is-on': sender === 'platform', 'is-off': data.platform.state !== 'linked' }">
             <input v-model="sender" type="radio" value="platform" :disabled="data.platform.state !== 'linked'">
-            <span><b>The service's WhatsApp</b><br>
-              <span v-if="data.platform.state === 'linked'" class="muted">Guests receive it from <span class="num">+{{ data.platform.number }}</span>, a number they may not know.</span>
-              <span v-else class="muted">Not available at the moment.</span>
+            <span><b>{{ t('The service\'s WhatsApp') }}</b><br>
+              <span v-if="data.platform.state === 'linked'" class="muted">{{ t('Guests receive it from {number}, a number they may not know.', { number: `+${data.platform.number}` }) }}</span>
+              <span v-else class="muted">{{ t('Not available at the moment.') }}</span>
             </span>
           </label>
         </fieldset>
 
         <p v-if="canSend" class="muted mt-4">
-          {{ willSend }} {{ willSend === 1 ? 'message' : 'messages' }} will go out over about {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }}.
-          <span v-if="willSend < data.ready">The account can send {{ data.remainingToday[sender] }} more today; the rest can go tomorrow.</span>
+          {{ tn('{n} message will go out, taking about {minutes} min.', '{n} messages will go out, taking about {minutes} min.', willSend, { minutes }) }}
+          <span v-if="willSend < data.ready">{{ t('The account can send {n} more today; the rest can go tomorrow.', { n: data.remainingToday[sender] }) }}</span>
         </p>
         <p v-if="error" class="mt-3 text-danger" role="alert">{{ error }}</p>
         <div class="mt-6 flex justify-end gap-2">
-          <button class="a-btn" type="button" @click="close">Cancel</button>
-          <button class="a-btn a-btn-primary" type="button" :disabled="!canSend || busy" @click="start">{{ busy ? 'Starting…' : `Send to ${willSend}` }}</button>
+          <button class="a-btn" type="button" @click="close">{{ t('Cancel') }}</button>
+          <button class="a-btn a-btn-primary" type="button" :disabled="!canSend || busy" @click="start">{{ busy ? t('Starting…') : tn('Send to {n} guest', 'Send to {n} guests', willSend) }}</button>
         </div>
       </template>
     </div>

@@ -11,6 +11,7 @@ import { fontLinks } from '~/utils/fontFiles'
  * Every change is drawn at once in the preview and nothing reaches guests until Save.
  */
 const { campaign, api, isOwner, update } = useCampaignAdmin()
+const { t, plain } = useAdminLang()
 
 const themes = themesFor(campaign.value.slug)
 const copy = (d: Design): Design => JSON.parse(JSON.stringify(d))
@@ -24,14 +25,14 @@ const busy = ref(false)
 
 // ------------------------------------------------------------------ topics
 const topics = computed(() => [
-  { id: 'styles', label: 'Styles' },
-  { id: 'colours', label: 'Colours' },
-  { id: 'lettering', label: 'Lettering' },
-  { id: 'ornaments', label: 'Ornaments' },
-  { id: 'button', label: 'Button' },
-  { id: 'photos', label: 'Photos' },
-  { id: 'history', label: 'History' },
-  ...(isOwner ? [{ id: 'css', label: 'Custom CSS' }] : []),
+  { id: 'styles', label: msg('Styles') },
+  { id: 'colours', label: msg('Colours') },
+  { id: 'lettering', label: msg('Lettering') },
+  { id: 'ornaments', label: msg('Ornaments') },
+  { id: 'button', label: msg('Button') },
+  { id: 'photos', label: msg('Photos') },
+  { id: 'history', label: msg('History') },
+  ...(isOwner ? [{ id: 'css', label: msg('Custom CSS') }] : []),
 ])
 const topic = ref('styles')
 const optionsFor = (id: string) => Object.entries(definition.value.options).filter(([, o]) => o.topic === id)
@@ -144,7 +145,7 @@ async function save() {
     update(next)
     load(next.design)
     saved.value = JSON.stringify(draft)
-    notice.value = 'Saved. Guests now see this design.'
+    notice.value = t('Saved. Guests now see this design.')
     versions.value = null
   }
   catch (e) { error.value = apiError(e) }
@@ -169,8 +170,8 @@ function tryVersion(version: Version) {
 
 // ------------------------------------------------------------------ photos
 const slots = computed(() => [
-  { id: 'hero', label: 'Main photo', hint: definition.value.photos.hero },
-  { id: 'second', label: 'Second photo', hint: definition.value.photos.second },
+  { id: 'hero', label: msg('Main photo'), hint: definition.value.photos.hero, inUse: msg('In use as the main photo'), use: msg('Use as the main photo') },
+  { id: 'second', label: msg('Second photo'), hint: definition.value.photos.second, inUse: msg('In use as the second photo'), use: msg('Use as the second photo') },
 ] as const)
 const photoBusy = ref('')
 const photoError = ref('')
@@ -181,7 +182,7 @@ async function upload(slot: string, event: Event) {
   input.value = ''
   if (!file) return
   photoError.value = ''
-  if (file.size > 12 * 1024 * 1024) return void (photoError.value = 'That photo is larger than 12 MB. Export a smaller copy and try again.')
+  if (file.size > 12 * 1024 * 1024) return void (photoError.value = t('That photo is larger than 12 MB. Export a smaller copy and try again.'))
   photoBusy.value = slot
   try {
     update(await adminFetch<AdminCampaign>(`${api}/photos/${slot}`, { method: 'PUT', body: file, headers: { 'content-type': file.type || 'application/octet-stream' } }))
@@ -236,100 +237,101 @@ async function removePhoto(slot: string) {
   finally { photoBusy.value = '' }
 }
 
-onBeforeRouteLeave(() => !dirty.value || window.confirm('You have unsaved design changes. Leave without saving?'))
+onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved design changes. Leave without saving?')))
 </script>
 
 <template>
   <form class="studio" @submit.prevent="save">
     <div class="bar">
-      <div class="topics" role="tablist" aria-label="What to change">
-        <button v-for="t in topics" :key="t.id" type="button" role="tab" class="topic" :class="{ 'is-on': topic === t.id }" :aria-selected="topic === t.id" @click="topic = t.id">{{ t.label }}</button>
+      <div class="topics" role="tablist" :aria-label="t('What to change')">
+        <button v-for="tab in topics" :key="tab.id" type="button" role="tab" class="topic" :class="{ 'is-on': topic === tab.id }" :aria-selected="topic === tab.id" @click="topic = tab.id">{{ t(tab.label) }}</button>
       </div>
       <div class="actions">
         <p v-if="error" class="text-danger" role="alert">{{ error }}</p>
-        <p v-else-if="problems.length" class="text-warn">Colours need attention</p>
-        <p v-else-if="dirty" class="muted">Unsaved changes</p>
+        <p v-else-if="problems.length" class="text-warn">{{ t('Colours need attention') }}</p>
+        <p v-else-if="dirty" class="muted">{{ t('Unsaved changes') }}</p>
         <p v-else-if="notice" class="muted" role="status">{{ notice }}</p>
-        <button class="a-btn a-btn-sm" type="button" :disabled="!past.length" @click="undo">Undo</button>
-        <button class="a-btn a-btn-sm" type="button" :disabled="!future.length" @click="redo">Redo</button>
-        <button class="a-btn a-btn-primary" type="submit" :disabled="busy || !dirty || problems.length > 0">{{ busy ? 'Saving…' : 'Save design' }}</button>
+        <button class="a-btn a-btn-sm" type="button" :disabled="!past.length" @click="undo">{{ t('Undo') }}</button>
+        <button class="a-btn a-btn-sm" type="button" :disabled="!future.length" @click="redo">{{ t('Redo') }}</button>
+        <button class="a-btn a-btn-primary" type="submit" :disabled="busy || !dirty || problems.length > 0">{{ busy ? t('Saving…') : t('Save design') }}</button>
       </div>
     </div>
 
     <div class="stage">
       <div class="stage-tools">
-        <div class="seg" role="group" aria-label="Preview size">
-          <button type="button" :class="{ 'is-on': device === 'phone' }" :aria-pressed="device === 'phone'" @click="device = 'phone'">Phone</button>
-          <button type="button" :class="{ 'is-on': device === 'desktop' }" :aria-pressed="device === 'desktop'" @click="device = 'desktop'">Computer</button>
+        <div class="seg" role="group" :aria-label="t('Preview size')">
+          <button type="button" :class="{ 'is-on': device === 'phone' }" :aria-pressed="device === 'phone'" @click="device = 'phone'">{{ t('Phone') }}</button>
+          <button type="button" :class="{ 'is-on': device === 'desktop' }" :aria-pressed="device === 'desktop'" @click="device = 'desktop'">{{ t('Computer') }}</button>
         </div>
-        <div v-if="languages.length > 1" class="seg" role="group" aria-label="Preview language">
+        <div v-if="languages.length > 1" class="seg" role="group" :aria-label="t('Preview language')">
           <button v-for="l in languages" :key="l" type="button" :lang="l" :class="{ 'is-on': previewLang === l }" :aria-pressed="previewLang === l" @click="previewLang = l">{{ languageNames[l] }}</button>
         </div>
       </div>
-      <div ref="frame" class="frame" :class="`frame-${device}`">
-        <iframe ref="iframe" :src="previewSrc" title="Invitation preview" :style="{ width: `${logical.w}px`, height: `${logical.h}px`, transform: `scale(${scale})` }" />
+      <!-- The invitation keeps its own language and direction; the frame around it is placed left to right so the scaled page stays inside it. -->
+      <div ref="frame" class="frame" :class="`frame-${device}`" dir="ltr">
+        <iframe ref="iframe" :src="previewSrc" :title="t('Invitation preview')" :style="{ width: `${logical.w}px`, height: `${logical.h}px`, transform: `scale(${scale})` }" />
       </div>
     </div>
 
-    <section class="panel" :aria-label="topics.find(t => t.id === topic)?.label">
+    <section class="panel" :aria-label="t(topics.find(tab => tab.id === topic)?.label ?? '')">
       <!-- Styles -->
       <template v-if="topic === 'styles'">
-        <h2>Styles</h2>
-        <p class="muted">A style is a starting point. Pick one, then change anything about it in the other tabs.</p>
+        <h2>{{ t('Styles') }}</h2>
+        <p class="muted">{{ t('A style is a starting point. Pick one, then change anything about it in the other tabs.') }}</p>
         <div v-if="Object.keys(themes).length > 1" class="mt-3 grid gap-2">
           <button v-for="(theme, id) in themes" :key="id" type="button" class="pick" :class="{ 'is-on': draft.theme === id }" :aria-pressed="draft.theme === id" @click="useTheme(String(id))">
-            <span class="font-semibold">{{ theme.name }}</span>
-            <span class="muted block text-[0.8125rem]">{{ theme.description }}</span>
+            <span class="font-semibold">{{ t(theme.name) }}</span>
+            <span class="muted block text-[0.8125rem]">{{ t(theme.description) }}</span>
           </button>
         </div>
-        <p v-else class="mt-3"><strong>{{ definition.name }}.</strong> <span class="muted">{{ definition.description }}</span></p>
+        <p v-else class="mt-3"><strong>{{ t(definition.name) }}.</strong> <span class="muted">{{ t(definition.description) }}</span></p>
         <div class="cards mt-4">
           <button v-for="(preset, id) in presets" :key="id" type="button" class="card" :class="{ 'is-on': draft.preset === id && !changed }" :aria-pressed="draft.preset === id && !changed" @click="usePreset(String(id))">
             <span class="card-art" aria-hidden="true" :style="{ background: preset.colours.ground, color: preset.colours.accent }">
               <i class="card-ring" :style="{ background: preset.colours.accent2 }" /><i class="card-line" :style="{ background: preset.colours.text }" /><i class="card-line card-line-short" :style="{ background: preset.colours.muted }" /><i class="card-button" />
             </span>
-            <span class="card-name">{{ preset.name }}</span>
+            <span class="card-name">{{ t(preset.name) }}</span>
           </button>
         </div>
       </template>
 
       <!-- Colours -->
       <template v-else-if="topic === 'colours'">
-        <h2>Colours</h2>
-        <p class="muted">Start from a ready palette, or set each colour yourself.</p>
+        <h2>{{ t('Colours') }}</h2>
+        <p class="muted">{{ t('Start from a ready palette, or set each colour yourself.') }}</p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <button v-for="(preset, id) in presets" :key="id" type="button" class="swatch" :class="{ 'is-on': draft.preset === id && !changed }" :aria-pressed="draft.preset === id && !changed" :title="preset.name" @click="usePreset(String(id))">
+          <button v-for="(preset, id) in presets" :key="id" type="button" class="swatch" :class="{ 'is-on': draft.preset === id && !changed }" :aria-pressed="draft.preset === id && !changed" :title="t(preset.name)" @click="usePreset(String(id))">
             <span class="swatch-bar" aria-hidden="true"><i v-for="role in swatchRoles" :key="role" :style="{ background: preset.colours[role] }" /></span>
-            <span class="sr-only">{{ preset.name }}</span>
+            <span class="sr-only">{{ t(preset.name) }}</span>
           </button>
         </div>
         <div class="mt-4 grid gap-2">
           <label v-for="role in roles" :key="role" class="colour">
-            <input v-model="draft.colours[role]" type="color" :aria-label="COLOUR_ROLES[role]">
-            <span class="grow">{{ COLOUR_ROLES[role] }}</span>
-            <code class="muted">{{ draft.colours[role] }}</code>
+            <input v-model="draft.colours[role]" type="color" dir="ltr" :aria-label="t(COLOUR_ROLES[role])">
+            <span class="grow">{{ t(COLOUR_ROLES[role]) }}</span>
+            <code class="muted" dir="ltr">{{ draft.colours[role] }}</code>
           </label>
         </div>
         <div v-if="problems.length" class="warn mt-3" role="status">
-          <p class="font-semibold">Guests would struggle to read this, so it cannot be saved yet:</p>
-          <ul class="mt-1 list-disc pl-5"><li v-for="p in problems" :key="p.role + p.on">{{ p.what }} (contrast {{ p.ratio.toFixed(1) }}, needs {{ p.needed }})</li></ul>
-          <button class="a-btn a-btn-sm mt-2" type="button" @click="draft.colours = fixColours(draft.colours, draft.theme)">Adjust the colours for me</button>
+          <p class="font-semibold">{{ t('Guests would struggle to read this, so it cannot be saved yet:') }}</p>
+          <ul class="mt-1 list-disc ps-5"><li v-for="p in problems" :key="p.role + p.on">{{ t('{what} (contrast {ratio}, needs {needed})', { what: t(p.what), ratio: p.ratio.toFixed(1), needed: p.needed }) }}</li></ul>
+          <button class="a-btn a-btn-sm mt-2" type="button" @click="draft.colours = fixColours(draft.colours, draft.theme)">{{ t('Adjust the colours for me') }}</button>
         </div>
-        <p v-else class="ok mt-3">Easy to read.</p>
-        <p v-if="changed" class="muted mt-2 text-[0.8125rem]">Your own colours, starting from {{ PRESETS[draft.preset]?.name }}. <button type="button" class="link" @click="usePreset(draft.preset)">Back to the original</button></p>
+        <p v-else class="ok mt-3">{{ t('Easy to read.') }}</p>
+        <p v-if="changed" class="muted mt-2 text-[0.8125rem]">{{ t('Your own colours, starting from {name}.', { name: t(PRESETS[draft.preset]?.name ?? '') }) }} <button type="button" class="link" @click="usePreset(draft.preset)">{{ t('Back to the original') }}</button></p>
       </template>
 
       <!-- Lettering -->
       <template v-else-if="topic === 'lettering'">
-        <h2>Lettering</h2>
-        <p class="muted">Choose a typeface for each kind of text. Every face is shown in its own letters.</p>
+        <h2>{{ t('Lettering') }}</h2>
+        <p class="muted">{{ t('Choose a typeface for each kind of text. Every face is shown in its own letters.') }}</p>
         <fieldset v-for="role in fontRoles" :key="role" class="mt-4">
-          <legend class="a-label">{{ FONT_ROLES[role].label }}</legend>
+          <legend class="a-label">{{ t(FONT_ROLES[role].label) }}</legend>
           <div class="faces">
             <label v-for="(font, id) in fontsForRole(role)" :key="id" class="face" :class="{ 'is-on': draft.lettering[role] === id }">
               <input v-model="draft.lettering[role]" type="radio" :name="`font-${role}`" :value="id" class="sr-only">
               <bdi class="face-sample" :style="{ fontFamily: `'${font.family}', var(--font-ui)` }" :lang="FONT_ROLES[role].needs === 'he' ? 'he' : 'en'">{{ sample(role) }}</bdi>
-              <span class="face-name">{{ font.label }} <span class="muted">· {{ font.mood }}</span></span>
+              <span class="face-name"><bdi dir="ltr">{{ font.label }}</bdi> <span class="muted">· {{ t(font.mood) }}</span></span>
             </label>
           </div>
         </fieldset>
@@ -337,95 +339,95 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('You have unsaved design
 
       <!-- Ornaments and Button: the theme's own choices -->
       <template v-else-if="topic === 'ornaments' || topic === 'button'">
-        <h2>{{ topic === 'ornaments' ? 'Ornaments and backdrop' : 'RSVP button' }}</h2>
+        <h2>{{ topic === 'ornaments' ? t('Ornaments and backdrop') : t('RSVP button') }}</h2>
         <fieldset v-for="[key, option] in optionsFor(topic)" :key="key" class="mt-4">
-          <legend class="a-label">{{ option.label }}</legend>
+          <legend class="a-label">{{ t(option.label) }}</legend>
           <div class="flex flex-wrap gap-2">
             <label v-for="(label, value) in option.choices" :key="value" class="chip" :class="{ 'is-on': draft.options[key] === value }">
-              <input v-model="draft.options[key]" type="radio" :name="`opt-${key}`" :value="value" class="sr-only">{{ label }}
+              <input v-model="draft.options[key]" type="radio" :name="`opt-${key}`" :value="value" class="sr-only">{{ t(label) }}
             </label>
           </div>
         </fieldset>
-        <p v-if="!optionsFor(topic).length" class="muted mt-3">This style has nothing to choose here.</p>
+        <p v-if="!optionsFor(topic).length" class="muted mt-3">{{ t('This style has nothing to choose here.') }}</p>
       </template>
 
       <!-- Photos -->
       <template v-else-if="topic === 'photos'">
-        <h2>Photos</h2>
-        <p class="muted">Optional. The invitation is complete without them. JPEG, PNG, WebP or AVIF, up to 12 MB. Photos are saved as soon as they upload.</p>
+        <h2>{{ t('Photos') }}</h2>
+        <p class="muted">{{ t('Optional. The invitation is complete without them. JPEG, PNG, WebP or AVIF, up to 12 MB. Photos are saved as soon as they upload.') }}</p>
         <p v-if="photoError" class="mt-3 text-danger" role="alert">{{ photoError }}</p>
         <fieldset v-for="[key, option] in optionsFor('photos')" :key="key" class="mt-4">
-          <legend class="a-label">{{ option.label }}</legend>
+          <legend class="a-label">{{ t(option.label) }}</legend>
           <div class="flex flex-wrap gap-2">
             <label v-for="(label, value) in option.choices" :key="value" class="chip" :class="{ 'is-on': draft.options[key] === value }">
-              <input v-model="draft.options[key]" type="radio" :name="`opt-${key}`" :value="value" class="sr-only">{{ label }}
+              <input v-model="draft.options[key]" type="radio" :name="`opt-${key}`" :value="value" class="sr-only">{{ t(label) }}
             </label>
           </div>
         </fieldset>
         <div v-for="slot in slots" :key="slot.id" class="mt-4">
-          <h3>{{ slot.label }}</h3>
-          <p class="muted text-[0.8125rem]">{{ slot.hint }}</p>
+          <h3>{{ t(slot.label) }}</h3>
+          <p class="muted text-[0.8125rem]">{{ t(slot.hint) }}</p>
           <img v-if="campaign.photos[slot.id]" class="mt-2 h-36 w-full rounded-md object-cover" :src="`/photos/${campaign.id}/${slot.id}?w=480&v=${campaign.photos[slot.id]}`" alt="">
-          <div v-else class="muted mt-2 grid h-24 place-items-center rounded-md border border-dashed border-[var(--a-line-strong)] text-[0.8125rem]">No photo</div>
+          <div v-else class="muted mt-2 grid h-24 place-items-center rounded-md border border-dashed border-[var(--a-line-strong)] text-[0.8125rem]">{{ t('No photo') }}</div>
           <div class="mt-2 flex gap-2">
             <label class="a-btn a-btn-sm" :class="{ 'opacity-50': photoBusy === slot.id }">
-              {{ photoBusy === slot.id ? 'Working…' : campaign.photos[slot.id] ? 'Replace' : 'Upload' }}
+              {{ photoBusy === slot.id ? t('Working…') : campaign.photos[slot.id] ? t('Replace') : t('Upload') }}
               <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/avif" :disabled="!!photoBusy" @change="upload(slot.id, $event)">
             </label>
-            <button v-if="campaign.photos[slot.id]" class="a-btn a-btn-sm a-btn-danger" type="button" :disabled="!!photoBusy" @click="removePhoto(slot.id)">Remove</button>
+            <button v-if="campaign.photos[slot.id]" class="a-btn a-btn-sm a-btn-danger" type="button" :disabled="!!photoBusy" @click="removePhoto(slot.id)">{{ t('Remove') }}</button>
           </div>
           <div v-if="recent.length" class="recent mt-3">
-            <p class="a-label">Or choose a recent photo</p>
+            <p class="a-label">{{ t('Or choose a recent photo') }}</p>
             <ul class="recent-grid">
               <li v-for="photo in recent" :key="photo.id" class="recent-item" :class="{ 'is-on': recentInUse[slot.id] === photo.id }">
                 <button
                   type="button" class="recent-pick" :disabled="!!photoBusy" :aria-pressed="recentInUse[slot.id] === photo.id"
-                  :aria-label="recentInUse[slot.id] === photo.id ? `In use as the ${slot.label.toLowerCase()}` : `Use as the ${slot.label.toLowerCase()}`"
+                  :aria-label="t(recentInUse[slot.id] === photo.id ? slot.inUse : slot.use)"
                   @click="useRecent(slot.id, photo.id)"
                 >
                   <img :src="`${api}/photos/library/${photo.id}?v=${photo.version}`" alt="" loading="lazy" decoding="async">
                 </button>
                 <button
                   v-if="recentInUse.hero !== photo.id && recentInUse.second !== photo.id"
-                  type="button" class="recent-forget" :disabled="!!photoBusy" aria-label="Remove from recent photos" title="Remove from recent photos"
+                  type="button" class="recent-forget" :disabled="!!photoBusy" :aria-label="t('Remove from recent photos')" :title="t('Remove from recent photos')"
                   @click="forgetRecent(photo.id)"
                 >×</button>
               </li>
             </ul>
           </div>
         </div>
-        <p v-if="recentLoaded && recent.length" class="muted mt-3 text-[0.8125rem]">Your last {{ recent.length === 20 ? 20 : recent.length }} photos are kept here; older ones make way for new uploads.</p>
+        <p v-if="recentLoaded && recent.length" class="muted mt-3 text-[0.8125rem]">{{ t('Your last {n} photos are kept here; older ones make way for new uploads.', { n: recent.length }) }}</p>
       </template>
 
       <!-- History -->
       <template v-else-if="topic === 'history'">
-        <h2>History</h2>
-        <p class="muted">The designs you saved before this one. Try one on; it only replaces the current design when you save.</p>
+        <h2>{{ t('History') }}</h2>
+        <p class="muted">{{ t('The designs you saved before this one. Try one on; it only replaces the current design when you save.') }}</p>
         <p v-if="historyError" class="mt-3 text-danger" role="alert">{{ historyError }}</p>
-        <p v-else-if="versions === null" class="muted mt-3">Loading…</p>
-        <p v-else-if="!versions.length" class="muted mt-3">Nothing yet. Each time you save, the design it replaces is kept here (the last 10).</p>
+        <p v-else-if="versions === null" class="muted mt-3">{{ t('Loading…') }}</p>
+        <p v-else-if="!versions.length" class="muted mt-3">{{ t('Nothing yet. Each time you save, the design it replaces is kept here (the last 10).') }}</p>
         <ul v-else class="mt-3 grid gap-2">
           <li v-for="v in versions" :key="v.id" class="version">
             <span class="swatch-bar" aria-hidden="true"><i v-for="role in swatchRoles" :key="role" :style="{ background: v.design.colours[role] }" /></span>
-            <span class="grow"><strong class="block">{{ PRESETS[v.design.preset]?.name ?? v.design.preset }}</strong><span class="muted text-[0.8125rem]">Replaced {{ formatWhen(v.savedAt) }}</span></span>
-            <button class="a-btn a-btn-sm" type="button" @click="tryVersion(v)">Try it on</button>
+            <span class="grow"><strong class="block">{{ t(PRESETS[v.design.preset]?.name ?? v.design.preset) }}</strong><span class="muted text-[0.8125rem]">{{ t('Replaced {when}', { when: formatWhen(v.savedAt) }) }}</span></span>
+            <button class="a-btn a-btn-sm" type="button" @click="tryVersion(v)">{{ t('Try it on') }}</button>
           </li>
         </ul>
       </template>
 
       <!-- Custom CSS -->
       <template v-else-if="topic === 'css'">
-        <h2>Custom CSS <span class="muted text-[0.8125rem] font-normal">(owner only)</span></h2>
-        <p class="muted">For one-off adjustments to this couple's invitation. Applied after the style. Save to see it in the preview.</p>
-        <textarea v-model="draft.customCss" class="a-field mt-2 font-mono text-[0.8125rem]" rows="10" spellcheck="false" placeholder=".hero-names { letter-spacing: 0.02em; }" />
+        <h2>{{ t('Custom CSS') }} <span class="muted text-[0.8125rem] font-normal">{{ t('(owner only)') }}</span></h2>
+        <p class="muted">{{ t('For one-off adjustments to this couple\'s invitation. Applied after the style. Save to see it in the preview.') }}</p>
+        <textarea v-model="draft.customCss" class="a-field mt-2 font-mono text-[0.8125rem]" rows="10" spellcheck="false" dir="ltr" placeholder=".hero-names { letter-spacing: 0.02em; }" />
       </template>
     </section>
 
     <!-- Ready-made styles stay one tap away, whatever is being edited. -->
-    <div class="film" aria-label="Ready-made styles">
+    <div class="film" :aria-label="t('Ready-made styles')">
       <button v-for="(preset, id) in presets" :key="id" type="button" class="film-item" :class="{ 'is-on': draft.preset === id && !changed }" :aria-pressed="draft.preset === id && !changed" @click="usePreset(String(id))">
         <span class="swatch-bar" aria-hidden="true"><i v-for="role in swatchRoles" :key="role" :style="{ background: preset.colours[role] }" /></span>
-        {{ preset.name }}
+        {{ t(preset.name) }}
       </button>
     </div>
   </form>
@@ -452,6 +454,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('You have unsaved design
 .seg button { min-height: 1.875rem; padding: 0.15rem 0.7rem; font-size: 0.8125rem; font-weight: 600; color: var(--a-mute); }
 .seg button.is-on { background: var(--a-ink); color: #fff; }
 .frame { position: relative; overflow: hidden; border: 1px solid var(--a-line-strong); border-radius: 12px; background: #000; box-shadow: 0 12px 28px -14px rgb(21 27 46 / 0.45), 0 2px 6px rgb(21 27 46 / 0.12); }
+/* The frame is always left to right (dir="ltr" on it): the page inside is scaled from its top left corner. */
 .frame iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 .frame-phone { width: min(100%, 9.75rem); aspect-ratio: 390 / 760; }
 .frame-desktop { width: min(100%, 26rem); aspect-ratio: 1280 / 800; }
@@ -472,7 +475,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('You have unsaved design
 @media (hover: none) { .recent-forget { opacity: 1; } }
 .recent-forget:hover { color: var(--a-danger, #b42318); }
 .film { grid-area: film; display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: thin; margin-inline: -1rem; padding: 0.25rem 1rem 0.5rem; }
-.film-item { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0.3rem 0.8rem 0.3rem 0.35rem; border: 1px solid var(--a-line-strong); border-radius: 8px; background: var(--a-surface); font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+.film-item { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding-block: 0.3rem; padding-inline: 0.35rem 0.8rem; border: 1px solid var(--a-line-strong); border-radius: 8px; background: var(--a-surface); font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
 
 @media (min-width: 64rem) {
   .studio { grid-template-columns: minmax(0, 1fr) 24rem; grid-template-areas: 'bar bar' 'stage panel' 'film panel'; gap: 0; margin-top: 1.25rem; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-surface); overflow: clip; }
@@ -482,10 +485,11 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('You have unsaved design
   /* The invitation stays in view while a long topic (lettering) scrolls beside it. */
   .stage { align-self: start; margin: 0; padding: 1.25rem 1rem 1.5rem; border-bottom: 0; background: none; }
   .studio { background: linear-gradient(to right, var(--a-tint) calc(100% - 24rem), var(--a-surface) 0); }
+  [dir="rtl"] .studio { background: linear-gradient(to left, var(--a-tint) calc(100% - 24rem), var(--a-surface) 0); }
   .bar { background: var(--a-surface); }
   .frame-phone { max-height: calc(100svh - 7rem); width: auto; height: 38rem; }
   .frame-desktop { width: 100%; }
-  .panel { grid-row: 2 / 4; align-self: stretch; padding: 1.1rem 1.25rem 1.5rem; border-left: 1px solid var(--a-line); }
+  .panel { grid-row: 2 / 4; align-self: stretch; padding: 1.1rem 1.25rem 1.5rem; border-inline-start: 1px solid var(--a-line); }
   .film { margin: 0; padding: 0.75rem 1rem; border-top: 1px solid var(--a-line); align-self: end; }
 }
 

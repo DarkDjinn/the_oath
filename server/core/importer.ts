@@ -34,7 +34,7 @@ export function buildPreview(csv: string, existingNames: string[]): ImportPrevie
   const phoneCol = header.findIndex(h => PHONE_HEADERS.includes(h))
 
   if (!table.length) preview.fileErrors.push('The file is empty.')
-  else if (nameCol === -1) preview.fileErrors.push('The first row must be a header containing a "name" column. Download the template to see the expected format.')
+  else if (nameCol === -1) preview.fileErrors.push('The first row must hold the column names, and one of them must be "name". Download the template to see how.')
   if (table.length - 1 > IMPORT_MAX_ROWS) preview.fileErrors.push(`The file has more than ${IMPORT_MAX_ROWS} rows.`)
   if (preview.fileErrors.length) return preview
 
@@ -56,14 +56,14 @@ export function buildPreview(csv: string, existingNames: string[]): ImportPrevie
     if (guests === '' || (TRUE.has(guests) && guests !== '1')) row.guestsAllowed = true
     else if (/^\d+$/.test(guests)) {
       const n = Number(guests)
-      if (n > MAX_EXTRA_GUESTS) row.errors.push(`plus_one_allowed can be at most ${MAX_EXTRA_GUESTS}, found ${n}.`)
+      if (n > MAX_EXTRA_GUESTS) row.errors.push(`The plus_one_allowed column can be at most ${MAX_EXTRA_GUESTS}, but this row says ${n}.`)
       else if (n > 0) { row.guestsAllowed = true; row.guestLimit = n }
     }
-    else if (!FALSE.has(guests)) row.errors.push(`plus_one_allowed must be true, false or a number, found "${cleanText(cells[guestsCol])}".`)
+    else if (!FALSE.has(guests)) row.errors.push(`The plus_one_allowed column must be a number, true or false, but this row says "${cleanText(cells[guestsCol])}".`)
 
     const lang = cleanText(cells[langCol]).toLowerCase()
     if (isLanguage(lang)) row.language = lang
-    else if (lang !== '') row.errors.push(`language must be he, en or ru, found "${cleanText(cells[langCol])}".`)
+    else if (lang !== '') row.errors.push(`The language column must be he, en or ru, but this row says "${cleanText(cells[langCol])}".`)
 
     try { row.phone = normalisePhone(cleanText(cells[phoneCol])) }
     catch (e) { row.errors.push((e as Error).message) }
@@ -71,14 +71,14 @@ export function buildPreview(csv: string, existingNames: string[]): ImportPrevie
     if (row.name) {
       const key = nameKey(row.name)
       const earlier = firstSeen.get(key)
-      if (earlier) row.warnings.push(`Same name as row ${earlier}. Both will be imported as separate invitations unless you untick one.`)
+      if (earlier) row.warnings.push(`Same name as row ${earlier}. Both will be added as separate guests unless you untick one.`)
       else firstSeen.set(key, rowNumber)
-      if (existing.has(key)) row.warnings.push('An invitation with this name already exists. Importing adds a second, separate invitation.')
+      if (existing.has(key)) row.warnings.push('You already have a guest with this name. Adding this row makes a second, separate guest.')
     }
     preview.rows.push(row)
   })
 
-  if (!preview.rows.length) preview.fileErrors.push('The file has a header but no guest rows.')
+  if (!preview.rows.length) preview.fileErrors.push('The file has the column names but no guests under them.')
   for (const row of preview.rows) {
     if (row.errors.length) preview.totals.errors++
     else {
