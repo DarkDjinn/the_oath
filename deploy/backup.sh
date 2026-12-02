@@ -4,8 +4,10 @@
 # of .env is kept beside the archives: it holds TOKEN_SECRET, without which the guests' links cannot
 # be reproduced. Run it nightly from cron, e.g.:
 #   25 3 * * * ~/the_oath/deploy/backup.sh >> ~/backups/the_oath-backup.log 2>&1
-# Copy the backups off the server now and then (scp, rclone, …): a backup on the same disk won't
-# survive losing the server.
+# A backup on the same disk won't survive losing the server. To send each one somewhere else as well,
+# put an executable script at <backup folder>/after-backup.sh: it is run with the new archive's path
+# and the path of the .env copy, e.g.   rclone copy "$1" remote:the_oath && rclone copy "$2" remote:the_oath
+# If that script fails, the local backup is kept and the failure is written to the log.
 #
 # The database is in use while the app runs, and part of it lives in wedding.db-wal, so copying
 # wedding.db as a file could give a broken or stale copy. Instead the app's own backup command writes
@@ -38,3 +40,8 @@ fi
 echo "$(date -u +%FT%TZ) saved $FILE ($(du -h "$FILE" | cut -f1))"
 # drop the oldest, keeping the newest $KEEP
 ls -1t "$DEST"/the_oath-*.tar.gz | tail -n +"$((KEEP + 1))" | xargs -r rm --
+# send a copy elsewhere, if the server's owner has set that up
+if [ -x "$DEST/after-backup.sh" ]; then
+  if "$DEST/after-backup.sh" "$FILE" "$DEST/the_oath.env"; then echo "$(date -u +%FT%TZ) copied off the server"
+  else echo "$(date -u +%FT%TZ) COPY OFF THE SERVER FAILED (the local backup is fine)"; fi
+fi

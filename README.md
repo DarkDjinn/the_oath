@@ -154,7 +154,12 @@ docker compose up -d --build       # start (first run builds the image)
 docker compose ps                  # health should become "healthy"
 docker compose logs -f wedding     # logs
 docker compose stop                # stop        (docker compose down keeps the data volume)
-git pull && docker compose up -d --build    # update; the database migrates itself on start
+```
+
+To update a running site, use the one command that does it safely: it backs up first (and stops if the backup fails), pulls, rebuilds, waits for the site to report healthy, checks the data, and clears old build leftovers.
+
+```bash
+~/the_oath/deploy/deploy.sh
 ```
 
 Then open `https://wedding-example.duckdns.org/admin`.
@@ -179,7 +184,7 @@ For a nightly backup, `deploy/backup.sh` does all of this in one go: it takes a 
 25 3 * * * ~/the_oath/deploy/backup.sh >> ~/backups/the_oath-backup.log 2>&1
 ```
 
-The archives are on the same disk as the app, so copy them off the server now and then.
+The archives are on the same disk as the app, so a lost server loses them too. To send each backup somewhere else as well, put an executable `after-backup.sh` in the backup folder; it is run with the new archive and the `.env` copy as its two arguments (for example an `rclone copy` or `scp` of both). A failed copy is written to the log and the local backup is kept.
 
 **Restore**
 
