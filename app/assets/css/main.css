@@ -234,7 +234,8 @@ html:has(.admin) { background-color: #f7f8fb; color-scheme: light; scrollbar-col
 .a-band .a-btn-quiet { border-color: transparent; }
 .a-band :focus-visible { outline-color: var(--a-sec-ink); }
 .a-band .a-tag { background: color-mix(in srgb, var(--a-sec-ink) 16%, transparent); color: var(--a-sec-ink); }
-.a-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+/* Scrolling sideways also clips above, so the strip keeps room for a tab to lift on hover. */
+.a-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 3px; }
 .a-tab {
   --tab: var(--a-guests); --tab-ink: var(--a-guests-ink);
   flex: none;

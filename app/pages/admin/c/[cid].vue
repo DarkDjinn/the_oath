@@ -41,7 +41,7 @@ const statusText = { draft: 'Draft: guests cannot open it yet', live: 'Live', ar
         <a class="a-btn a-btn-sm" :href="campaign.previewUrl" target="_blank" rel="noopener">{{ campaign.status === 'draft' ? 'Preview' : 'View invitation' }}</a>
         <button class="a-btn a-btn-quiet a-btn-sm" type="button" @click="signOut">Sign out</button>
       </div>
-      <nav class="a-tabs mx-auto mt-3 max-w-7xl px-4" aria-label="Campaign sections">
+      <nav class="a-tabs mx-auto mt-2.5 max-w-7xl px-4" aria-label="Campaign sections">
         <NuxtLink v-for="tab in tabs" :key="tab.id" :to="tab.to" class="a-tab" :class="[`a-tab-${tab.id}`, { 'is-current': section === tab.id }]" :aria-current="section === tab.id ? 'page' : undefined">{{ tab.label }}</NuxtLink>
       </nav>
     </header>
