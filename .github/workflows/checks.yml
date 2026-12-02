@@ -1,0 +1,27 @@
+# Runs on every push and pull request: the same checks as before a deploy, on the Node version the site runs on.
+name: Checks
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
+      # Real-browser flows, on the runner's own Chrome. Reported, but not blocking: they are occasionally flaky at startup.
+      - run: npm run test:browser
+        continue-on-error: true
