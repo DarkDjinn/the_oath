@@ -30,7 +30,7 @@ describe('migration to campaigns', () => {
 
   it('brings a design saved with a fixed palette up to date, keeping the owner\'s CSS', () => {
     const db = freshDb()
-    db.exec('DROP TABLE design_versions; DROP TABLE budget_settings; DROP TABLE budget_lines; DROP TABLE budget_quotes') // as the database was before these existed
+    db.exec('DROP TABLE design_versions; DROP TABLE budget_settings; DROP TABLE budget_lines; DROP TABLE budget_quotes; DROP TABLE budget_quote_effects') // as the database was before these existed
     db.prepare('UPDATE campaigns SET design = ? WHERE id = 1').run(JSON.stringify({ theme: 'nocturne', options: { emblem: 'wreath', palette: 'bone', backdrop: 'damask', gate: 'gate' }, customCss: '.hero{}' }))
     db.pragma('user_version = 6')
     migrate(db)

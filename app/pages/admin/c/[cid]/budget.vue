@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BUDGET_LIMITS, balanceWith, chosenQuote, formatMoney, lineAmount, mostToSpend, quoteTotal, standing, summarise, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote } from '#shared/budget'
+import { BUDGET_LIMITS, balanceWith, chosenQuote, countLines, formatMoney, mostToSpend, quoteTotal, standing, summarise, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote } from '#shared/budget'
 
 const { campaign, api } = useCampaignAdmin()
 const { data } = await useAsyncData(`budget-${campaign.value.id}`, () => useRequestFetch()<Budget>(`${api}/budget`))
@@ -79,8 +79,9 @@ async function send(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Re
 
 // ------------------------------------------------------------------ views
 const income = computed(() => live.value.lines.filter(l => l.kind === 'income'))
+const counts = computed(() => countLines(live.value))
 const expenses = computed(() => live.value.lines.filter(l => l.kind === 'expense')
-  .map(line => ({ line, amount: lineAmount(line, live.value.guests), known: line.amount !== null || !!chosenQuote(line) }))
+  .map(line => ({ line, ...counts.value.get(line.id)! }))
   .sort((a, b) => Number(b.known) - Number(a.known) || b.amount - a.amount || a.line.id - b.line.id))
 const largest = computed(() => Math.max(1, ...expenses.value.map(e => e.amount)))
 const compared = computed(() => live.value.lines.filter(l => l.kind === 'expense' && l.quotes.length))
@@ -159,7 +160,10 @@ function removeLine() {
 const quoteDialog = ref<HTMLDialogElement>()
 const quoteLine = ref<BudgetLine | null>(null)
 const editingQuote = ref<BudgetQuote | null>(null)
-const quoteForm = reactive({ name: '', note: '', fee: '' as number | '', perGuest: '' as number | '' })
+const quoteForm = reactive({ name: '', note: '', fee: '' as number | '', perGuest: '' as number | '', effects: [] as { lineId: number | '', amount: number | '' }[] })
+/** The expenses a quote may change: every one but its own line. */
+const otherExpenses = computed(() => live.value.lines.filter(l => l.kind === 'expense' && l.id !== quoteLine.value?.id))
+const lineName = (id: number) => live.value.lines.find(l => l.id === id)?.name ?? ''
 const quotePreview = computed(() => quoteTotal({ fee: Number(quoteForm.fee) || 0, perGuest: Number(quoteForm.perGuest) || 0 }, live.value.guests))
 
 function openQuote(line: BudgetLine, quote: BudgetQuote | null) {
@@ -168,11 +172,15 @@ function openQuote(line: BudgetLine, quote: BudgetQuote | null) {
   editingQuote.value = quote
   formError.value = ''
   sure.value = false
-  Object.assign(quoteForm, quote ? { name: quote.name, note: quote.note, fee: quote.fee || '', perGuest: quote.perGuest || '' } : { name: '', note: '', fee: '', perGuest: '' })
+  Object.assign(quoteForm, quote
+    ? { name: quote.name, note: quote.note, fee: quote.fee || '', perGuest: quote.perGuest || '', effects: quote.effects.map(e => ({ ...e })) }
+    : { name: '', note: '', fee: '', perGuest: '', effects: [] })
   quoteDialog.value?.showModal()
 }
 function saveQuote() {
-  const body = { name: quoteForm.name, note: quoteForm.note, fee: blank(quoteForm.fee), perGuest: blank(quoteForm.perGuest) }
+  // A row left without an expense is dropped; an empty cost means the expense is not needed.
+  const effects = quoteForm.effects.filter(e => e.lineId !== '').map(e => ({ lineId: e.lineId, amount: e.amount === '' ? 0 : e.amount }))
+  const body = { name: quoteForm.name, note: quoteForm.note, fee: blank(quoteForm.fee), perGuest: blank(quoteForm.perGuest), effects }
   const quote = editingQuote.value, line = quoteLine.value
   if (!line) return
   return submit(() => (quote ? send(`/quotes/${quote.id}`, 'PATCH', body) : send(`/lines/${line.id}/quotes`, 'POST', body)), quoteDialog.value, `Saved ${quoteForm.name}.`)
@@ -252,6 +260,7 @@ function removeQuote() {
               <input :id="`q-${quote.id}`" type="radio" :name="`line-${line.id}`" :checked="quote.chosen" @change="choose(line, quote)">
               <label :for="`q-${quote.id}`"><b><bdi>{{ quote.name }}</bdi></b>
                 <span class="opt-sub num">{{ formatMoney(quote.fee) }}<template v-if="quote.perGuest"> + {{ formatMoney(quote.perGuest) }} a guest</template><template v-if="quote.note"> · <bdi>{{ quote.note }}</bdi></template></span>
+                <span v-if="quote.effects.length" class="opt-sub opt-also">With it: <template v-for="(effect, i) in quote.effects" :key="effect.lineId"><template v-if="i">, </template><bdi>{{ lineName(effect.lineId) }}</bdi> {{ effect.amount ? formatMoney(effect.amount) : 'not needed' }}</template></span>
               </label>
               <div class="opt-res num" :class="`tone-${tone(balanceWith(live, line.id, quote.id))}`">{{ formatMoney(balanceWith(live, line.id, quote.id)) }}<small>{{ formatMoney(quoteTotal(quote, live.guests)) }} total</small></div>
               <button class="a-btn a-btn-sm a-btn-quiet" type="button" :aria-label="`Edit ${quote.name}`" @click="openQuote(line, quote)">Edit</button>
@@ -276,9 +285,10 @@ function removeQuote() {
                 <span v-else-if="e.line.quotes.length && !chosenQuote(e.line)" class="a-tag a-tag-pending">{{ e.line.quotes.length }} {{ e.line.quotes.length === 1 ? 'quote' : 'quotes' }}</span>
               </span>
               <span class="line-amount num" :class="{ muted: !e.known }">{{ e.known ? formatMoney(e.amount) : '—' }}</span>
-              <span class="line-sub"><bdi v-if="chosenQuote(e.line)">{{ chosenQuote(e.line)!.name }}</bdi><bdi v-else-if="e.line.note">{{ e.line.note }}</bdi></span>
+              <span class="line-sub"><bdi v-if="chosenQuote(e.line)">{{ chosenQuote(e.line)!.name }}</bdi><template v-else-if="e.changedBy">{{ e.amount ? 'Less' : 'Not needed' }} with <bdi>{{ e.changedBy }}</bdi></template><bdi v-else-if="e.line.note">{{ e.line.note }}</bdi></span>
               <span class="line-sub line-end num">
                 <template v-if="e.line.paid">{{ formatMoney(e.line.paid) }} paid</template>
+                <template v-else-if="e.changedBy && e.line.amount !== null">otherwise {{ formatMoney(e.line.amount) }}</template>
                 <template v-else-if="e.line.listPrice !== null && e.known && e.line.listPrice !== e.amount">was {{ formatMoney(e.line.listPrice) }}</template>
                 <template v-else-if="e.line.listPrice !== null && !e.known">priced at {{ formatMoney(e.line.listPrice) }}</template>
               </span>
@@ -338,6 +348,20 @@ function removeQuote() {
         <p class="muted mt-1 text-[0.8125rem] num">{{ formatMoney(quotePreview) }} for {{ live.guests }} guests.</p>
         <label class="a-label mt-4" for="q-note">Note</label>
         <input id="q-note" v-model="quoteForm.note" class="a-field" dir="auto" :maxlength="BUDGET_LIMITS.note" autocomplete="off">
+
+        <div class="mt-5 border-t border-[var(--a-line)] pt-4">
+          <h3>Other costs that change with this supplier</h3>
+          <p class="muted text-[0.8125rem]">If choosing them makes another expense cheaper or unnecessary, say what that expense costs with them. Enter 0 if it is not needed at all.</p>
+          <div v-for="(effect, index) in quoteForm.effects" :key="index" class="effect">
+            <select v-model="effect.lineId" class="a-field" :aria-label="`Expense ${index + 1} that changes`" dir="auto">
+              <option value="" disabled>Choose an expense</option>
+              <option v-for="line in otherExpenses" :key="line.id" :value="line.id" :disabled="quoteForm.effects.some((other, i) => i !== index && other.lineId === line.id)">{{ line.name }}{{ line.amount !== null ? ` (${formatMoney(line.amount)})` : '' }}</option>
+            </select>
+            <input v-model="effect.amount" class="a-field num" type="number" min="0" :max="BUDGET_LIMITS.money" step="1" inputmode="numeric" placeholder="0" :aria-label="`Cost of expense ${index + 1} with this supplier`">
+            <button class="a-btn a-btn-sm a-btn-quiet" type="button" :aria-label="`Remove change ${index + 1}`" @click="quoteForm.effects.splice(index, 1)">✕</button>
+          </div>
+          <button v-if="quoteForm.effects.length < Math.min(BUDGET_LIMITS.effects, otherExpenses.length)" class="a-btn a-btn-sm mt-2" type="button" data-test="add-effect" @click="quoteForm.effects.push({ lineId: '', amount: '' })">Add a cost that changes</button>
+        </div>
         <p v-if="formError" class="mt-4 text-danger" role="alert">{{ formError }}</p>
         <div class="mt-6 flex flex-wrap items-center gap-2">
           <button class="a-btn a-btn-primary" type="submit" :disabled="saving">Save</button>
@@ -401,6 +425,8 @@ function removeQuote() {
 .opt input { width: 1.1rem; height: 1.1rem; }
 .opt label { cursor: pointer; }
 .opt-sub { display: block; color: var(--a-mute); font-size: 0.8rem; }
+.opt-also { color: var(--a-sec-text); }
+.effect { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem auto; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
 .opt-res { text-align: end; font-size: 1rem; font-weight: 800; color: var(--a-no-ink); white-space: nowrap; }
 .opt-res.tone-ok { color: var(--a-ok-ink); }
 .opt-res.tone-wait { color: var(--a-wait-ink); }

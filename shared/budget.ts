@@ -3,7 +3,7 @@
  * The sums live here, shared by the server and the page, so both always show the same numbers.
  * Money is whole units of the currency (shekels).
  */
-export const BUDGET_LIMITS = { name: 80, note: 300, money: 100_000_000, guests: 5000, lines: 300, quotes: 30 } as const
+export const BUDGET_LIMITS = { name: 80, note: 300, money: 100_000_000, guests: 5000, lines: 300, quotes: 30, effects: 30 } as const
 
 export type BudgetKind = 'expense' | 'income'
 
@@ -15,6 +15,12 @@ export interface BudgetQuote {
   fee: number
   perGuest: number
   chosen: boolean
+  /** Other lines that cost something else with this supplier: 0 when the line is no longer needed. */
+  effects: QuoteEffect[]
+}
+export interface QuoteEffect {
+  lineId: number
+  amount: number
 }
 
 export interface BudgetLine {
@@ -48,10 +54,35 @@ export interface Budget {
 
 export const quoteTotal = (quote: Pick<BudgetQuote, 'fee' | 'perGuest'>, guests: number) => quote.fee + quote.perGuest * guests
 export const chosenQuote = (line: Pick<BudgetLine, 'quotes'>) => line.quotes.find(q => q.chosen) ?? null
-/** What a line counts for: its chosen quote at this guest count, else its own amount. */
-export function lineAmount(line: Pick<BudgetLine, 'quotes' | 'amount'>, guests: number): number {
-  const quote = chosenQuote(line)
-  return quote ? quoteTotal(quote, guests) : line.amount ?? 0
+/** What one line counts for, and why. */
+export interface LineCount {
+  amount: number
+  /** False while nobody knows what it will cost: no price, no chosen quote, nothing that sets it. */
+  known: boolean
+  /** The supplier chosen on another line that sets this one's cost. */
+  changedBy: string | null
+}
+/**
+ * What every line counts for: its own chosen quote at this guest count; else what a supplier chosen
+ * on another line says it costs with them (the lowest, if several say so); else its own amount.
+ */
+export function countLines(budget: Pick<Budget, 'guests' | 'lines'>): Map<number, LineCount> {
+  const changed = new Map<number, { amount: number, by: string }>()
+  for (const line of budget.lines) {
+    const quote = chosenQuote(line)
+    for (const effect of quote?.effects ?? []) {
+      const current = changed.get(effect.lineId)
+      if (!current || effect.amount < current.amount) changed.set(effect.lineId, { amount: effect.amount, by: quote!.name })
+    }
+  }
+  const counts = new Map<number, LineCount>()
+  for (const line of budget.lines) {
+    const quote = chosenQuote(line), change = changed.get(line.id)
+    if (quote) counts.set(line.id, { amount: quoteTotal(quote, budget.guests), known: true, changedBy: null })
+    else if (change) counts.set(line.id, { amount: change.amount, known: true, changedBy: change.by })
+    else counts.set(line.id, { amount: line.amount ?? 0, known: line.amount !== null, changedBy: null })
+  }
+  return counts
 }
 
 export interface BudgetSummary {
@@ -69,8 +100,9 @@ export interface BudgetSummary {
 
 export function summarise(budget: Pick<Budget, 'guests' | 'gift' | 'lines'>): BudgetSummary {
   const s: BudgetSummary = { gifts: budget.guests * budget.gift, otherIncome: 0, moneyIn: 0, moneyOut: 0, balance: 0, paid: 0, toPay: 0, saved: 0 }
+  const counts = countLines(budget)
   for (const line of budget.lines) {
-    const amount = lineAmount(line, budget.guests)
+    const { amount, known } = counts.get(line.id)!
     if (line.kind === 'income') {
       s.otherIncome += amount
       continue
@@ -78,7 +110,7 @@ export function summarise(budget: Pick<Budget, 'guests' | 'gift' | 'lines'>): Bu
     s.moneyOut += amount
     s.paid += line.paid
     s.toPay += Math.max(0, amount - line.paid)
-    if (line.listPrice !== null && (line.amount !== null || chosenQuote(line))) s.saved += line.listPrice - amount
+    if (line.listPrice !== null && known) s.saved += line.listPrice - amount
   }
   s.moneyIn = s.gifts + s.otherIncome
   s.balance = s.moneyIn - s.moneyOut

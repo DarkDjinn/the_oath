@@ -407,6 +407,13 @@ describe('campaigns and couples', () => {
     expect(chosen.lines.at(-1).quotes.map((q: { name: string, chosen: boolean }) => [q.name, q.chosen])).toEqual([['Garden', false], ['Loft', true]])
     expect(chosen).toMatchObject({ guests: 50, gift: 300, ownLow: 1000, ownHigh: 5000 })
 
+    // A venue that includes the sound system: Music costs less while that venue is the chosen one.
+    const music = chosen.lines.find((l: { name: string }) => l.name === 'Music').id
+    const linked = await (await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { effects: [{ lineId: music, amount: 1500 }] } })).json()
+    expect(linked.lines.at(-1).quotes[1].effects).toEqual([{ lineId: music, amount: 1500 }])
+    expect((await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { effects: [{ lineId: venue, amount: 0 }] } })).status).toBe(400)
+    expect((await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { effects: [{ lineId: 999_999, amount: 0 }] } })).status).toBe(404)
+
     // Bad values are refused whole, with a message.
     for (const json of [{ name: '' }, { name: 'A', amount: -5 }, { name: 'A', amount: 'lots' }]) {
       const res = await budget('/lines', { method: 'POST', json })
@@ -422,6 +429,7 @@ describe('campaigns and couples', () => {
     expect((await budget(`/lines/${ownerLine}`, { method: 'PATCH', json: { name: 'Hijacked' } })).status).toBe(404)
     expect((await budget(`/lines/${ownerLine}`, { method: 'DELETE' })).status).toBe(404)
     expect((await budget(`/lines/${ownerLine}/quotes`, { method: 'POST', json: { name: 'Mine' } })).status).toBe(404)
+    expect((await budget(`/quotes/${loft.id}`, { method: 'PATCH', json: { effects: [{ lineId: ownerLine, amount: 0 }] } })).status).toBe(404) // nor change its cost
     expect((await asOwner(`/api/admin/c/1/budget/quotes/${garden.id}`, { method: 'PATCH', json: { chosen: true } })).status).toBe(404)
     expect((await asOwner(`/api/admin/c/1/budget/quotes/${garden.id}`, { method: 'DELETE' })).status).toBe(404)
     const after = await (await asOwner('/api/admin/c/1/budget')).json()

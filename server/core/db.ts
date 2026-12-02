@@ -190,6 +190,18 @@ const MIGRATIONS: Migration[] = [
   );
   CREATE INDEX budget_quotes_campaign ON budget_quotes (campaign_id, line_id, id);
   `,
+
+  // 9: choosing one supplier can change what other lines cost (a venue that includes the equipment, say).
+  `
+  CREATE TABLE budget_quote_effects (
+    quote_id    INTEGER NOT NULL,
+    line_id     INTEGER NOT NULL,
+    campaign_id INTEGER NOT NULL,
+    amount      INTEGER NOT NULL,
+    PRIMARY KEY (quote_id, line_id)
+  );
+  CREATE INDEX budget_quote_effects_campaign ON budget_quote_effects (campaign_id);
+  `,
 ]
 
 /** The event details the site had before campaigns existed. Date and venue are still placeholders. */

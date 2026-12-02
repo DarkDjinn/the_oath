@@ -1,4 +1,4 @@
-import { BUDGET_LIMITS, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote } from '../../shared/budget'
+import { BUDGET_LIMITS, type Budget, type BudgetKind, type BudgetLine, type BudgetQuote, type QuoteEffect } from '../../shared/budget'
 import type { DB } from './db'
 import { NotFoundError, ValidationError } from './errors'
 
@@ -50,15 +50,43 @@ interface SettingsRow { guests: number, gift: number, own_low: number | null, ow
 /** The table also has a `ceiling` column, no longer used: the most to spend follows from the income and `own_high`. */
 const settingsOf = (db: DB, campaignId: number) => db.prepare('SELECT guests, gift, own_low, own_high FROM budget_settings WHERE campaign_id = ?').get(campaignId) as SettingsRow | undefined
 
-const toQuote = (row: QuoteRow): BudgetQuote => ({ id: row.id, name: row.name, note: row.note, fee: row.fee, perGuest: row.per_guest, chosen: row.chosen === 1 })
+interface EffectRow { quote_id: number, line_id: number, amount: number }
+const toQuote = (row: QuoteRow, effects: EffectRow[]): BudgetQuote => ({
+  id: row.id, name: row.name, note: row.note, fee: row.fee, perGuest: row.per_guest, chosen: row.chosen === 1,
+  effects: effects.filter(e => e.quote_id === row.id).map(e => ({ lineId: e.line_id, amount: e.amount })),
+})
+
+/**
+ * The other lines a quote changes, as sent. Each must be an expense of the same campaign, other than
+ * the quote's own line, and named once.
+ */
+function readEffects(db: DB, campaignId: number, ownLineId: number, value: unknown): QuoteEffect[] {
+  if (!Array.isArray(value)) throw new ValidationError('invalid_budget', 'The costs this supplier changes must be a list.')
+  if (value.length > BUDGET_LIMITS.effects) throw new ValidationError('invalid_budget', `A quote can change at most ${BUDGET_LIMITS.effects} other costs.`)
+  const seen = new Set<number>()
+  return value.map((item) => {
+    const entry = asObject(item)
+    const line = lineOf(db, campaignId, entry.lineId)
+    if (line.kind !== 'expense' || line.id === ownLineId) throw new ValidationError('invalid_budget', 'A supplier can only change the cost of other expenses.')
+    if (seen.has(line.id)) throw new ValidationError('invalid_budget', `${line.name} is listed twice.`)
+    seen.add(line.id)
+    return { lineId: line.id, amount: money(entry.amount, `cost of ${line.name} with this supplier`) }
+  })
+}
+function saveEffects(db: DB, campaignId: number, quoteId: number, effects: QuoteEffect[]): void {
+  db.prepare('DELETE FROM budget_quote_effects WHERE quote_id = ?').run(quoteId)
+  const add = db.prepare('INSERT INTO budget_quote_effects (quote_id, line_id, campaign_id, amount) VALUES (?, ?, ?, ?)')
+  for (const effect of effects) add.run(quoteId, effect.lineId, campaignId, effect.amount)
+}
 
 /** The whole budget. `guestList` comes from the invitations, to show beside the couple's own estimate. */
 export function getBudget(db: DB, campaignId: number, guestList: { invited: number, confirmed: number }): Budget {
   const settings = settingsOf(db, campaignId)
   const quotes = db.prepare('SELECT * FROM budget_quotes WHERE campaign_id = ? ORDER BY id').all(campaignId) as QuoteRow[]
+  const effects = db.prepare('SELECT quote_id, line_id, amount FROM budget_quote_effects WHERE campaign_id = ? ORDER BY line_id').all(campaignId) as EffectRow[]
   const lines = (db.prepare('SELECT * FROM budget_lines WHERE campaign_id = ? ORDER BY id').all(campaignId) as LineRow[]).map((row): BudgetLine => ({
     id: row.id, kind: row.kind, name: row.name, note: row.note, listPrice: row.list_price, amount: row.amount, paid: row.paid, closed: row.closed === 1,
-    quotes: quotes.filter(q => q.line_id === row.id).map(toQuote),
+    quotes: quotes.filter(q => q.line_id === row.id).map(q => toQuote(q, effects)),
   }))
   // Until the couple sets an estimate, plan for everyone invited.
   return { guests: settings?.guests ?? guestList.invited, gift: settings?.gift ?? 0, ownLow: settings?.own_low ?? null, ownHigh: settings?.own_high ?? null, lines, ...guestList }
@@ -112,6 +140,8 @@ export function updateBudgetLine(db: DB, campaignId: number, lineId: unknown, in
 export function deleteBudgetLine(db: DB, campaignId: number, lineId: unknown): void {
   const row = lineOf(db, campaignId, lineId)
   db.transaction(() => {
+    // Its own quotes go, with what they changed elsewhere, and so does what other quotes said about this line.
+    db.prepare('DELETE FROM budget_quote_effects WHERE line_id = ? OR quote_id IN (SELECT id FROM budget_quotes WHERE line_id = ?)').run(row.id, row.id)
     db.prepare('DELETE FROM budget_quotes WHERE line_id = ?').run(row.id)
     db.prepare('DELETE FROM budget_lines WHERE id = ?').run(row.id)
   })()
@@ -137,30 +167,41 @@ export function createBudgetQuote(db: DB, campaignId: number, lineId: unknown, i
   if (line.kind !== 'expense') throw new ValidationError('invalid_budget', 'Only an expense can have quotes.')
   const count = (db.prepare('SELECT count(*) AS n FROM budget_quotes WHERE line_id = ?').get(line.id) as { n: number }).n
   if (count >= BUDGET_LIMITS.quotes) throw new ValidationError('invalid_budget', `A line can have at most ${BUDGET_LIMITS.quotes} quotes.`)
-  const f = quoteFields(asObject(input), null), at = now()
+  const body = asObject(input)
+  const f = quoteFields(body, null), at = now()
+  const effects = has(body, 'effects') ? readEffects(db, campaignId, line.id, body.effects) : []
   return db.transaction(() => {
     const quoteId = Number(db.prepare('INSERT INTO budget_quotes (campaign_id, line_id, name, note, fee, per_guest, chosen, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(campaignId, line.id, f.name, f.note, f.fee, f.per_guest, f.chosen, at, at).lastInsertRowid)
     if (f.chosen) chooseOnly(db, line.id, quoteId)
+    saveEffects(db, campaignId, quoteId, effects)
     return quoteId
   })()
 }
 
 export function updateBudgetQuote(db: DB, campaignId: number, quoteId: unknown, input: unknown): void {
   const row = quoteOf(db, campaignId, quoteId)
-  const f = quoteFields(asObject(input), row)
+  const body = asObject(input)
+  const f = quoteFields(body, row)
+  const effects = has(body, 'effects') ? readEffects(db, campaignId, row.line_id, body.effects) : null
   db.transaction(() => {
     db.prepare('UPDATE budget_quotes SET name = ?, note = ?, fee = ?, per_guest = ?, chosen = ?, updated_at = ? WHERE id = ?').run(f.name, f.note, f.fee, f.per_guest, f.chosen, now(), row.id)
     if (f.chosen) chooseOnly(db, row.line_id, row.id)
+    if (effects) saveEffects(db, campaignId, row.id, effects)
   })()
 }
 
 export function deleteBudgetQuote(db: DB, campaignId: number, quoteId: unknown): void {
-  db.prepare('DELETE FROM budget_quotes WHERE id = ?').run(quoteOf(db, campaignId, quoteId).id)
+  const row = quoteOf(db, campaignId, quoteId)
+  db.transaction(() => {
+    db.prepare('DELETE FROM budget_quote_effects WHERE quote_id = ?').run(row.id)
+    db.prepare('DELETE FROM budget_quotes WHERE id = ?').run(row.id)
+  })()
 }
 
 /** Everything a campaign's budget holds, for when the campaign is deleted. */
 export function deleteBudget(db: DB, campaignId: number): void {
+  db.prepare('DELETE FROM budget_quote_effects WHERE campaign_id = ?').run(campaignId)
   db.prepare('DELETE FROM budget_quotes WHERE campaign_id = ?').run(campaignId)
   db.prepare('DELETE FROM budget_lines WHERE campaign_id = ?').run(campaignId)
   db.prepare('DELETE FROM budget_settings WHERE campaign_id = ?').run(campaignId)
