@@ -106,6 +106,8 @@ export interface LinkStatus {
   qr?: string
   /** Once linked: the account's number, digits only. */
   number?: string
+  /** Why the last attempt to link ended without a code, when it did. */
+  problem?: string
 }
 
 export interface SendProgress {

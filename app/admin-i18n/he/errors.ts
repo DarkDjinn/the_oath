@@ -184,6 +184,9 @@ export const dataMessages = {
   'Row {0}: "{1}" does not look like a complete phone number. Fix or untick this row and try again.': 'שורה {0}: ”{1}“ לא נראה כמו מספר טלפון מלא. תקנו את השורה או בטלו את הסימון שלה, ונסו שוב.',
   'Row {0}: "{1}" does not look like a complete phone number. Fix or untick the {2} rows with errors and try again.': 'שורה {0}: ”{1}“ לא נראה כמו מספר טלפון מלא. תקנו את {2} השורות שיש בהן שגיאות או בטלו את הסימון שלהן, ונסו שוב.',
 
+  // linking a WhatsApp account
+  'WhatsApp did not let us connect. Try again in a few minutes.': 'וואטסאפ לא אפשרה לנו להתחבר. נסו שוב בעוד כמה דקות.',
+
   // sending by WhatsApp: why a run stopped
   'Stopped by you.': 'עצרתם את השליחה.',
   'Sending stopped unexpectedly. Check the guest list and start again.': 'השליחה נעצרה באופן לא צפוי. בדקו את רשימת האורחים והתחילו שוב.',

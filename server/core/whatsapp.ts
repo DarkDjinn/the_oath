@@ -29,6 +29,30 @@ const sessions = new Map<SenderKey, Session>()
 /** Baileys wants a pino-style logger; ours says nothing (its logs can contain message content and numbers). */
 const quiet = { level: 'silent', child: () => quiet, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} }
 
+/**
+ * The WhatsApp Web version to connect as. WhatsApp turns away clients that announce an old version
+ * (the connection closes with 405 before any code is shown), and the one built into the library goes
+ * stale within weeks. So ask WhatsApp itself what is current, then the library's own list, and only
+ * then fall back to the built-in one. Remembered for six hours.
+ */
+let knownVersion: { version: [number, number, number], at: number } | undefined
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function currentVersion(baileys: any): Promise<[number, number, number] | undefined> {
+  if (knownVersion && Date.now() - knownVersion.at < 6 * 60 * 60 * 1000) return knownVersion.version
+  for (const ask of [baileys.fetchLatestWaWebVersion, baileys.fetchLatestBaileysVersion]) {
+    try {
+      const found = await ask?.({ signal: AbortSignal.timeout(8000) })
+      if (found?.isLatest && Array.isArray(found.version)) {
+        knownVersion = { version: found.version, at: Date.now() }
+        return found.version
+      }
+    }
+    catch { /* try the next source */ }
+  }
+  console.error('[whatsapp] could not look up the current WhatsApp Web version; using the built-in one')
+  return knownVersion?.version
+}
+
 async function open(key: SenderKey): Promise<void> {
   const session = sessions.get(key) ?? { status: { state: 'connecting' }, wanted: true, retries: 0 }
   session.wanted = true
@@ -39,8 +63,10 @@ async function open(key: SenderKey): Promise<void> {
   const { toString: qrSvg } = await import('qrcode')
   mkdirSync(folder(key), { recursive: true })
   const { state, saveCreds } = await baileys.useMultiFileAuthState(folder(key))
+  const version = await currentVersion(baileys)
   const socket = baileys.makeWASocket({
     auth: state,
+    ...(version ? { version } : {}),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     logger: quiet as any,
     browser: baileys.Browsers.macOS('Desktop'),
@@ -73,8 +99,14 @@ async function open(key: SenderKey): Promise<void> {
         setTimeout(() => { if (session.wanted) void openSafely(key) }, Math.min(30_000, 1500 * 2 ** session.retries++))
       }
       else {
+        // A code that was shown and not scanned simply expires. Closing before any code means WhatsApp refused us.
+        const refused = session.status.state === 'connecting'
+        if (refused) {
+          knownVersion = undefined // look the version up afresh next time
+          console.error(`[whatsapp] ${key}: WhatsApp closed the connection before showing a code (status ${code ?? 'unknown'})`)
+        }
         session.wanted = false
-        session.status = { state: 'unlinked' }
+        session.status = refused ? { state: 'unlinked', problem: 'WhatsApp did not let us connect. Try again in a few minutes.' } : { state: 'unlinked' }
         if (!hasLogin(key)) rmSync(folder(key), { recursive: true, force: true })
       }
     }
@@ -92,7 +124,7 @@ function openSafely(key: SenderKey): Promise<void> {
     if (!session) return
     session.socket = undefined
     if (session.wanted && hasLogin(key)) setTimeout(() => { if (session.wanted) void openSafely(key) }, 30_000)
-    else { session.wanted = false; session.status = { state: 'unlinked' } }
+    else { session.wanted = false; session.status = { state: 'unlinked', problem: 'WhatsApp did not let us connect. Try again in a few minutes.' } }
   })
 }
 

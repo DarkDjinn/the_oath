@@ -7,7 +7,7 @@ import type { LinkStatus } from '#shared/types'
  */
 const props = defineProps<{ api?: string }>()
 const emit = defineEmits<{ change: [LinkStatus] }>()
-const { t, plain } = useAdminLang()
+const { t, plain, loose } = useAdminLang()
 
 const statusUrl = props.api ? `${props.api}/whatsapp` : '/api/admin/whatsapp'
 const linkUrl = props.api ? `${props.api}/whatsapp/link` : '/api/admin/whatsapp'
@@ -78,6 +78,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </template>
 
     <p v-if="error" class="mt-3 text-danger" role="alert">{{ error }}</p>
+    <p v-else-if="status.state === 'unlinked' && status.problem" class="mt-3 text-danger" role="alert">{{ loose(status.problem) }}</p>
   </div>
 </template>
 
