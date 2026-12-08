@@ -2,6 +2,7 @@
 import type { PublicCampaign } from '#shared/campaign'
 import type { GuestInvitation } from '#shared/types'
 import { useInvitationPage, type StyleArt } from '../remix/useInvitationPage'
+import { vFit } from '../remix/fit'
 import { ensureReadable } from '../remix/readable'
 import '../remix/remix.css'
 import './card.css'
@@ -105,12 +106,12 @@ onBeforeUnmount(() => watcher?.disconnect())
           <div class="cd-words">
             <i v-if="drawing.wreath" class="cd-wreath" aria-hidden="true" v-html="drawing.wreath" />
             <p class="cd-invite"><bdi v-if="invitation">{{ invitation.guestName }}</bdi>{{ p.inviteLine.value }}</p>
-            <h1 class="cd-names" :class="{ 'is-headline': p.headline.value }">
+            <h1 v-fit:lines class="cd-names" :class="{ 'is-headline': p.headline.value }">
               <template v-if="p.headline.value"><span class="cd-name">{{ p.headline.value }}</span></template>
               <template v-else>
-                <span class="cd-name"><bdi>{{ p.content.value.couple[lang].first }}</bdi></span>
+                <span class="cd-name rx-line"><bdi>{{ p.content.value.couple[lang].first }}</bdi></span>
                 <span class="cd-and" aria-hidden="true" dir="ltr">{{ sign }}</span><span class="sr-only">{{ and }}</span>
-                <span class="cd-name"><bdi>{{ p.content.value.couple[lang].second }}</bdi></span>
+                <span class="cd-name rx-line"><bdi>{{ p.content.value.couple[lang].second }}</bdi></span>
               </template>
             </h1>
             <p v-if="p.subline.value" class="cd-latin" :dir="p.sublineLtr.value ? 'ltr' : 'auto'"><bdi>{{ p.subline.value }}</bdi></p>

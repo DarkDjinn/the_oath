@@ -70,7 +70,7 @@ export default {
   'Mirrored folk-art flowers in a single colour, like hand-painted tiles, above and below your names.': 'פרחים בסגנון אמנות עממית, סימטריים ובצבע אחד, כמו אריחים מצוירים ביד, מעל השמות שלכם ומתחתם.',
   'A deep evening colour with soft golden lights drifting down from the top, and your names in gold.': 'צבע ערב עמוק עם אורות זהובים רכים שיורדים מלמעלה, והשמות שלכם בזהב.',
   'A photo card: your names large at the top, then your favourite photo, then the details.': 'כרטיס תמונה: השמות שלכם בגדול למעלה, אחריהם התמונה האהובה עליכם, ואז הפרטים.',
-  'Nothing but lettering: your names very large, with a giant "and" sign behind them.': 'רק אותיות: השמות שלכם בגדול מאוד, ומאחוריהם סימן "ו" ענק.',
+  'Nothing but lettering: your names very large, with a giant "and" sign behind them.': 'רק אותיות: השמות שלכם בגדול מאוד, ומאחוריהם סימן & ענק.',
   // ---------------------------------------------------------------- options
   'Emblem': 'סמל',
   'Backdrop': 'רקע מעוטר',
@@ -374,7 +374,7 @@ export default {
   'Plain rectangle': 'מלבן פשוט',
   'Instant photo, slightly tilted': 'תמונת פולארויד, מוטה מעט',
   'Film strip': 'סרט צילום',
-  'A giant "and" sign': 'סימן "ו" ענק',
+  'A giant "and" sign': 'סימן & ענק',
   'Your initials': 'ראשי התיבות שלכם',
   'Centred': 'במרכז',
   'Along one side': 'לאורך צד אחד',

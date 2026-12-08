@@ -10,7 +10,8 @@ import type { PublicCampaign } from '#shared/campaign'
  * rather than `background-attachment: fixed`, which phones do not honour. A veil of the background
  * colour keeps the text readable whatever the picture is.
  */
-const props = defineProps<{ campaign: PublicCampaign, sizes?: string }>()
+/** `whole` keeps the picture behind the whole page whatever was chosen: for styles whose own drawing covers the top. */
+const props = defineProps<{ campaign: PublicCampaign, sizes?: string, whole?: boolean }>()
 const version = computed(() => props.campaign.photos.background)
 const look = computed(() => props.campaign.design.background)
 const src = (w: number) => `/photos/${props.campaign.id}/background?w=${w}&v=${version.value}`
@@ -18,7 +19,7 @@ const srcset = computed(() => [480, 800, 1200, 1800].map(w => `${src(w)} ${w}w`)
 </script>
 
 <template>
-  <div v-if="version" class="inv-bg" :class="`inv-bg-${look.place}`" :style="{ '--inv-veil': look.veil / 100 }" aria-hidden="true">
+  <div v-if="version" class="inv-bg" :class="`inv-bg-${whole ? 'page' : look.place}`" :style="{ '--inv-veil': look.veil / 100 }" aria-hidden="true">
     <div class="inv-bg-view">
       <img :srcset="srcset" :src="src(800)" :sizes="sizes ?? '100vw'" alt="" decoding="async">
     </div>

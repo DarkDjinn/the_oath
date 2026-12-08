@@ -405,7 +405,8 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
           </div>
         </div>
         <template v-if="topic === 'background' && campaign.photos.background">
-          <fieldset class="mt-5">
+          <!-- A poster style's own drawing covers the top, so there the picture is always behind the whole page. -->
+          <fieldset v-if="backgroundBehindOpening(draft.theme)" class="mt-5">
             <legend class="a-label">{{ t('Where the picture sits') }}</legend>
             <div class="flex flex-wrap gap-2">
               <label v-for="(label, value) in BACKGROUND_PLACES" :key="value" class="chip" :class="{ 'is-on': draft.background.place === value }">

@@ -64,7 +64,7 @@ const heroSvg = computed(() => {
 <template>
   <div class="rx-outside">
     <article ref="sheet" class="rx" :class="[`rx-${p.look.value}`, `rx-${family}`, `rx-lang-${lang}`, `rx-${p.tokens.value.scheme}`, p.optionClasses.value, { 'rx-has-photo': p.hero.value, 'rx-has-bg': campaign.photos.background }]" :style="p.vars.value">
-      <InvitationBackground :campaign="campaign" sizes="(min-width: 30rem) 30rem, 100vw" />
+      <InvitationBackground :campaign="campaign" sizes="(min-width: 30rem) 30rem, 100vw" whole />
       <header class="rx-topbar">
         <nav v-if="others.length" class="rx-lang" aria-label="Language">
           <button v-for="o in others" :key="o.id" type="button" :lang="o.id" :dir="o.dir" @click="setLang(o.id)">{{ o.name }}</button>

@@ -224,3 +224,7 @@ html.rx-html { background: var(--rx-outside, #1c1d29); }
 .rx.rx-o-rsvp-button-tile.rx-poolside-vows .rx-rsvp .form-submit { border-radius: 4px; background-image: linear-gradient(color-mix(in srgb, var(--rx-on-accent) 22%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--rx-on-accent) 22%, transparent) 1px, transparent 1px); background-size: 16px 16px; }
 .rx.rx-o-rsvp-button-ribbon .rx-rsvp .form-submit { border-radius: 0; padding-inline: 36px; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%); }
 .rx.rx-o-rsvp-button-label .rx-rsvp .form-submit { border-radius: 0; letter-spacing: 0.08em; box-shadow: inset 0 0 0 3px var(--color-gold), inset 0 0 0 5px var(--rx-on-accent); }
+
+/* ------------------------------------------------------- background picture */
+/* On a poster style the couple's picture shows behind everything under the drawn opening. */
+.rx.rx-has-bg:not(.rx-card) :is(.rx-content, .rx-bodywrap) { background: none; }
