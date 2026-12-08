@@ -65,6 +65,7 @@ useHead(() => ({
 
 <template>
   <div class="keep" :class="[`keep-${lang}`, `keep-${tokens.scheme}`, `keep-button-${options.button ?? 'pill'}`]" :style="vars">
+    <InvitationBackground :campaign="campaign" />
     <!-- Drawn once, used throughout. -->
     <svg width="0" height="0" class="k-defs" aria-hidden="true" focusable="false">
       <defs>
@@ -168,6 +169,7 @@ useHead(() => ({
   /* Text set on the blush fill (ribbon, tag, button) takes the background colour. */
   --k-on-fill: var(--color-ground);
   position: relative;
+  isolation: isolate;
   overflow-x: clip;
   min-height: 100svh;
   padding-bottom: 2.5rem;

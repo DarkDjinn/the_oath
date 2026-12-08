@@ -15,9 +15,10 @@ const load = (id: string) => Promise.all([import(`../../app/themes/remix/styles/
 const baseCss = read(new URL('../../app/themes/remix/remix.css', import.meta.url))
 
 describe('the twenty remix styles', () => {
-  it('keeps Nocturne and Rose Keepsake, and gives each of the 22 styles a page', () => {
+  it('keeps Nocturne and Rose Keepsake, and gives every style a page', () => {
     const map = read(new URL('../../app/themes/index.ts', import.meta.url))
-    expect(Object.keys(THEMES)).toHaveLength(22)
+    expect(Object.keys(THEMES).filter(id => !id.startsWith('card-'))).toHaveLength(22)
+    for (const id of Object.keys(THEMES)) expect(map, id).toMatch(new RegExp(`\\b'?${id}'?: `))
     expect(map).toContain('nocturne: NocturneInvitation')
     expect(map).toContain('keepsake: KeepsakeInvitation')
     for (const id of IDS) {

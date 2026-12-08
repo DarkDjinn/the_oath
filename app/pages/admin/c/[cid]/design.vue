@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AdminCampaign } from '#shared/campaign'
 import { DEFAULT_LETTERING, FONT_ROLES, FONTS, fontsForRole, type FontRole } from '#shared/design/fonts'
-import { COLOUR_ROLES, colourProblems, fixColours, PRESETS, presetsFor, themesFor, type ColourRole, type Design } from '#shared/themes'
+import { BACKGROUND_PLACES, backgroundBehindOpening, COLOUR_ROLES, colourProblems, fixColours, PRESETS, presetsFor, themesFor, VEIL, type ColourRole, type Design } from '#shared/themes'
 import { LANGUAGES, type Language } from '#shared/types'
 import { fontLinks } from '~/utils/fontFiles'
 
@@ -31,6 +31,7 @@ const topics = computed(() => [
   { id: 'ornaments', label: msg('Ornaments') },
   { id: 'button', label: msg('Button') },
   { id: 'photos', label: msg('Photos') },
+  { id: 'background', label: msg('Background') },
   { id: 'history', label: msg('History') },
   ...(isOwner ? [{ id: 'css', label: msg('Custom CSS') }] : []),
 ])
@@ -118,7 +119,7 @@ const fit = () => { if (frame.value) scale.value = frame.value.clientWidth / log
 let observer: ResizeObserver | undefined
 watch(device, () => nextTick(fit))
 // Photos are part of the page itself, so a new one reloads the frame; design changes never do.
-const previewSrc = computed(() => `/w/${campaign.value.slug}?draft=1&t=${campaign.value.photos.hero ?? ''}${campaign.value.photos.second ?? ''}`)
+const previewSrc = computed(() => `/w/${campaign.value.slug}?draft=1&t=${campaign.value.photos.hero ?? ''}${campaign.value.photos.second ?? ''}${campaign.value.photos.background ?? ''}`)
 const send = () => iframe.value?.contentWindow?.postMessage({ type: 'oath-preview', design: copy(draft), lang: previewLang.value }, location.origin)
 const onFrameMessage = (event: MessageEvent) => {
   if (event.origin === location.origin && event.source === iframe.value?.contentWindow && event.data?.type === 'oath-preview-ready') send()
@@ -170,9 +171,16 @@ function tryVersion(version: Version) {
 
 // ------------------------------------------------------------------ photos
 const slots = computed(() => [
-  { id: 'hero', label: msg('Main photo'), hint: definition.value.photos.hero, inUse: msg('In use as the main photo'), use: msg('Use as the main photo') },
-  { id: 'second', label: msg('Second photo'), hint: definition.value.photos.second, inUse: msg('In use as the second photo'), use: msg('Use as the second photo') },
+  { id: 'hero', tab: 'photos', label: msg('Main photo'), hint: definition.value.photos.hero, inUse: msg('In use as the main photo'), use: msg('Use as the main photo') },
+  { id: 'second', tab: 'photos', label: msg('Second photo'), hint: definition.value.photos.second, inUse: msg('In use as the second photo'), use: msg('Use as the second photo') },
+  {
+    id: 'background', tab: 'background', label: msg('Background picture'), inUse: msg('In use as the background'), use: msg('Use as the background'),
+    hint: backgroundBehindOpening(draft.theme)
+      ? msg('A photo, a texture or a painting behind the whole invitation. Soft, even pictures work best: the text sits on top of it.')
+      : msg('A photo, a texture or a painting behind the invitation. This style keeps its own drawing at the top; the picture shows behind everything under it.'),
+  },
 ] as const)
+const photoTab = computed(() => topic.value === 'photos' || topic.value === 'background')
 const photoBusy = ref('')
 const photoError = ref('')
 
@@ -194,7 +202,7 @@ async function upload(slot: string, event: Event) {
 /** Recent photos: the last 20 uploaded or used, to set again without uploading. */
 interface RecentPhoto { id: string, usedAt: string, version: string }
 const recent = ref<RecentPhoto[]>([])
-const recentInUse = ref<Record<string, string | null>>({ hero: null, second: null })
+const recentInUse = ref<Record<string, string | null>>({ hero: null, second: null, background: null })
 const recentLoaded = ref(false)
 async function loadRecent() {
   try {
@@ -205,7 +213,7 @@ async function loadRecent() {
   catch (e) { photoError.value = apiError(e) }
   finally { recentLoaded.value = true }
 }
-watch(() => topic.value === 'photos', (on) => { if (on) loadRecent() }, { immediate: true })
+watch(photoTab, (on) => { if (on) loadRecent() }, { immediate: true })
 async function useRecent(slot: string, id: string) {
   if (recentInUse.value[slot] === id) return
   photoBusy.value = slot
@@ -352,11 +360,11 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
       </template>
 
       <!-- Photos -->
-      <template v-else-if="topic === 'photos'">
-        <h2>{{ t('Photos') }}</h2>
+      <template v-else-if="photoTab">
+        <h2>{{ topic === 'photos' ? t('Photos') : t('Background') }}</h2>
         <p class="muted">{{ t('Optional. The invitation is complete without them. JPEG, PNG, WebP or AVIF, up to 12 MB. Photos are saved as soon as they upload.') }}</p>
         <p v-if="photoError" class="mt-3 text-danger" role="alert">{{ photoError }}</p>
-        <fieldset v-for="[key, option] in optionsFor('photos')" :key="key" class="mt-4">
+        <fieldset v-for="[key, option] in topic === 'photos' ? optionsFor('photos') : []" :key="key" class="mt-4">
           <legend class="a-label">{{ t(option.label) }}</legend>
           <div class="flex flex-wrap gap-2">
             <label v-for="(label, value) in option.choices" :key="value" class="chip" :class="{ 'is-on': draft.options[key] === value }">
@@ -364,7 +372,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
             </label>
           </div>
         </fieldset>
-        <div v-for="slot in slots" :key="slot.id" class="mt-4">
+        <div v-for="slot in slots.filter(s => s.tab === topic)" :key="slot.id" class="mt-4">
           <h3>{{ t(slot.label) }}</h3>
           <p class="muted text-[0.8125rem]">{{ t(slot.hint) }}</p>
           <img v-if="campaign.photos[slot.id]" class="mt-2 h-36 w-full rounded-md object-cover" :src="`/photos/${campaign.id}/${slot.id}?w=480&v=${campaign.photos[slot.id]}`" alt="">
@@ -388,7 +396,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
                   <img :src="`${api}/photos/library/${photo.id}?v=${photo.version}`" alt="" loading="lazy" decoding="async">
                 </button>
                 <button
-                  v-if="recentInUse.hero !== photo.id && recentInUse.second !== photo.id"
+                  v-if="!Object.values(recentInUse).includes(photo.id)"
                   type="button" class="recent-forget" :disabled="!!photoBusy" :aria-label="t('Remove from recent photos')" :title="t('Remove from recent photos')"
                   @click="forgetRecent(photo.id)"
                 >×</button>
@@ -396,6 +404,26 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
             </ul>
           </div>
         </div>
+        <template v-if="topic === 'background' && campaign.photos.background">
+          <fieldset class="mt-5">
+            <legend class="a-label">{{ t('Where the picture sits') }}</legend>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="(label, value) in BACKGROUND_PLACES" :key="value" class="chip" :class="{ 'is-on': draft.background.place === value }">
+                <input v-model="draft.background.place" type="radio" name="bg-place" :value="value" class="sr-only">{{ t(label) }}
+              </label>
+            </div>
+          </fieldset>
+          <label class="mt-4 block">
+            <span class="a-label">{{ t('How strongly the picture shows') }}</span>
+            <!-- The stored value is the veil over the picture, so the slider runs the other way: further means more picture. -->
+            <input
+              class="w-full" type="range" :min="100 - VEIL.max" :max="100 - VEIL.min" step="1" :value="100 - draft.background.veil"
+              @input="draft.background.veil = 100 - Number(($event.target as HTMLInputElement).value)"
+            >
+            <span class="muted flex justify-between text-[0.8125rem]"><span>{{ t('Faint') }}</span><span>{{ t('Strong') }}</span></span>
+          </label>
+          <p class="muted mt-2 text-[0.8125rem]">{{ t('The picture is always softened with your background colour, so the text stays readable. Check the preview in every language before saving.') }}</p>
+        </template>
         <p v-if="recentLoaded && recent.length" class="muted mt-3 text-[0.8125rem]">{{ t('Your last {n} photos are kept here; older ones make way for new uploads.', { n: recent.length }) }}</p>
       </template>
 

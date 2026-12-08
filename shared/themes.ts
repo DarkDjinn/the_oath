@@ -59,6 +59,122 @@ export const THEMES: Record<string, ThemeDefinition> = {
     contrast: [{ role: 'ground', on: 'accent2', ratio: 4.5, what: 'Button and ribbon text on the second accent', adjust: 'accent2' }],
     photos: { hero: 'The portrait at the top of the invitation. A photo or a drawing; landscape or square works best.', second: 'Shown between the welcome and the schedule.' },
   },
+  // ---- the stationery styles: quiet printed-card looks, one shared page (app/themes/card)
+  'card-frame': {
+    name: 'Fine Frame',
+    description: 'A classic printed card: your names in elegant capitals inside a fine frame, with your initials above and below.',
+    options: {
+      frame: { label: 'Frame', topic: 'ornaments', choices: { double: 'Double lines', scallop: 'Scalloped card', arch: 'Arch', corners: 'Corner brackets', none: 'No frame' } },
+      monogram: { label: 'Initials', topic: 'ornaments', choices: { both: 'Above and below', top: 'Above only', none: 'Hidden' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { frame: 'double', monogram: 'both', cta: 'solid' },
+    preset: 'card-frame-ivory',
+    lettering: { display: 'bellefair', latin: 'cormorant', body: 'frank-ruhl', numeral: 'cormorant' },
+    photos: { hero: 'Optional. Shown below the welcome in a thin frame.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-wash': {
+    name: 'Colour Wash',
+    description: 'Soft washes of colour that melt into each other like watercolour on paper, under calm serif lettering.',
+    options: {
+      wash: { label: 'Wash', topic: 'ornaments', choices: { drift: 'Drifting from top to bottom', corners: 'Two soft corners', full: 'The whole card' } },
+      grain: { label: 'Paper grain', topic: 'ornaments', choices: { on: 'Shown', off: 'Hidden' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { wash: 'drift', grain: 'on', cta: 'solid' },
+    preset: 'card-wash-peach',
+    lettering: { display: 'frank-ruhl', latin: 'cormorant', body: 'frank-ruhl', numeral: 'cormorant' },
+    photos: { hero: 'Optional. Shown below the welcome with soft rounded corners.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-photo': {
+    name: 'Full Photo',
+    description: 'Your photo fills the opening screen and your names sit on top of it in light capitals.',
+    options: {
+      tone: { label: 'How the main photo is shown', topic: 'photos', choices: { natural: 'In its true colours', mono: 'In black and white', warm: 'Warm and faded' } },
+      shade: { label: 'Shade over the photo', topic: 'photos', choices: { light: 'Light', medium: 'Medium', deep: 'Deep' } },
+      place: { label: 'Where the names sit', topic: 'ornaments', choices: { centre: 'In the middle', low: 'Near the bottom' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { tone: 'mono', shade: 'medium', place: 'centre', cta: 'outline' },
+    preset: 'card-photo-charcoal',
+    lettering: { display: 'bellefair', latin: 'great-vibes', body: 'assistant', numeral: 'bellefair' },
+    photos: { hero: 'Fills the opening screen behind your names. Portrait works best; keep faces away from the middle.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-botanical': {
+    name: 'Line Garden',
+    description: 'Fine line drawings of branches and blossoms growing around your names, like a pencil sketch on white paper.',
+    options: {
+      plant: { label: 'Plant', topic: 'ornaments', choices: { leaves: 'Leafy branches', olive: 'Olive branches', blooms: 'Branches in bloom' } },
+      layout: { label: 'Where it grows', topic: 'ornaments', choices: { around: 'All around', corners: 'Two corners', crown: 'A wreath around the names' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { plant: 'blooms', layout: 'around', cta: 'outline' },
+    preset: 'card-botanical-sage',
+    lettering: { display: 'bona-nova', latin: 'great-vibes', body: 'bona-nova', numeral: 'cormorant' },
+    photos: { hero: 'Optional. Shown below the welcome in an oval.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-bloom': {
+    name: 'Painted Bloom',
+    description: 'Loose painted flowers and leaves spilling in from the corners of a soft paper card.',
+    options: {
+      spray: { label: 'Where the flowers are', topic: 'ornaments', choices: { corners: 'Two top corners', one: 'One large corner', both: 'Top and bottom' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { spray: 'one', cta: 'solid' },
+    preset: 'card-bloom-burgundy',
+    lettering: { display: 'frank-ruhl', latin: 'great-vibes', body: 'frank-ruhl', numeral: 'cormorant' },
+    photos: { hero: 'Optional. Shown below the welcome.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-folk': {
+    name: 'Folk Garden',
+    description: 'Mirrored folk-art flowers in a single colour, like hand-painted tiles, above and below your names.',
+    options: {
+      bands: { label: 'Where the flowers are', topic: 'ornaments', choices: { both: 'Top and bottom', top: 'Top only' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { bands: 'both', cta: 'solid' },
+    preset: 'card-folk-blue',
+    lettering: { display: 'bellefair', latin: 'bellefair', body: 'frank-ruhl', numeral: 'bellefair' },
+    photos: { hero: 'Optional. Shown below the welcome.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-glow': {
+    name: 'Evening Glow',
+    description: 'A deep evening colour with soft golden lights drifting down from the top, and your names in gold.',
+    options: {
+      lights: { label: 'Lights', topic: 'ornaments', choices: { bokeh: 'Soft round lights', dust: 'Fine gold dust', none: 'None' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { lights: 'bokeh', cta: 'solid' },
+    preset: 'card-glow-navy',
+    lettering: { display: 'bona-nova', latin: 'great-vibes', body: 'bona-nova', numeral: 'cormorant' },
+    photos: { hero: 'Optional. Shown below the welcome in a gold line frame.', second: 'Optional. Shown before the RSVP.' },
+  },
+  'card-snapshot': {
+    name: 'Snapshot',
+    description: 'A photo card: your names large at the top, then your favourite photo, then the details.',
+    options: {
+      shape: { label: 'Photo shape', topic: 'photos', choices: { plain: 'Plain rectangle', arch: 'Arch', polaroid: 'Instant photo, slightly tilted', film: 'Film strip' } },
+      tone: { label: 'How the main photo is shown', topic: 'photos', choices: { natural: 'In its true colours', mono: 'In black and white', warm: 'Warm and faded' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { shape: 'plain', tone: 'natural', cta: 'solid' },
+    preset: 'card-snapshot-white',
+    lettering: { display: 'noto-serif', latin: 'great-vibes', body: 'assistant', numeral: 'cormorant' },
+    photos: { hero: 'The photo on the opening screen, under your names. Portrait or square works best.', second: 'Shown beside the first on a film strip, otherwise before the RSVP.' },
+  },
+  'card-type': {
+    name: 'Big Type',
+    description: 'Nothing but lettering: your names very large, with a giant "and" sign behind them.',
+    options: {
+      mark: { label: 'Big sign behind the names', topic: 'ornaments', choices: { and: 'A giant "and" sign', initials: 'Your initials', none: 'None' } },
+      align: { label: 'Layout', topic: 'ornaments', choices: { centre: 'Centred', side: 'Along one side' } },
+      cta: { label: 'RSVP button', topic: 'button', choices: { solid: 'Solid colour', outline: 'Thin outline', underline: 'Underlined text' } },
+    },
+    defaults: { mark: 'and', align: 'centre', cta: 'solid' },
+    preset: 'card-type-white',
+    lettering: { display: 'suez', latin: 'playfair', body: 'assistant', numeral: 'playfair' },
+    photos: { hero: 'Optional. Shown below the welcome, in black and white.', second: 'Optional. Shown before the RSVP.' },
+  },
   // ---- the twenty expansion styles: each its own composition (app/themes/remix), one shared page shell
   still: {
     name: 'Still / Electric Editorial',
@@ -730,6 +846,177 @@ export const PRESETS: Record<string, Preset> = {
     theme: 'neon-afterglow',
     colours: { ground: '#161029', surface: '#272039', text: '#fcf6ff', muted: '#d3c6e1', accent: '#b8fb72', accent2: '#fb89d9' },
   },
+  // ---- stationery styles
+  'card-frame-ivory': {
+    name: 'Ivory and gold',
+    theme: 'card-frame',
+    colours: { ground: '#fbf8f1', surface: '#ffffff', text: '#2b2a27', muted: '#6b665c', accent: '#96783a', accent2: '#d8c9a3' },
+  },
+  'card-frame-sage': {
+    name: 'Sage green',
+    theme: 'card-frame',
+    colours: { ground: '#f6f7f1', surface: '#ffffff', text: '#2c332b', muted: '#5d675b', accent: '#5c7355', accent2: '#b9c7ae' },
+  },
+  'card-frame-blue': {
+    name: 'Dusty blue',
+    theme: 'card-frame',
+    colours: { ground: '#f5f7f9', surface: '#ffffff', text: '#27303a', muted: '#59636e', accent: '#4f6d8c', accent2: '#b3c5d6' },
+  },
+  'card-frame-black': {
+    name: 'Black tie',
+    theme: 'card-frame',
+    colours: { ground: '#0d0d0d', surface: '#1a1a1a', text: '#f6f3ec', muted: '#bdb8ae', accent: '#f6f3ec', accent2: '#3a3a3a' },
+  },
+  'card-frame-espresso': {
+    name: 'Espresso',
+    theme: 'card-frame',
+    colours: { ground: '#2e211b', surface: '#3b2c25', text: '#f3e9da', muted: '#cdbfae', accent: '#d9b98a', accent2: '#5a4337' },
+  },
+  'card-wash-peach': {
+    name: 'Peach and sage',
+    theme: 'card-wash',
+    colours: { ground: '#f8f3ea', surface: '#fffdf8', text: '#4a3a2c', muted: '#75655a', accent: '#b0613c', accent2: '#9fb09a' },
+  },
+  'card-wash-mist': {
+    name: 'Blue mist',
+    theme: 'card-wash',
+    colours: { ground: '#f4f6f6', surface: '#ffffff', text: '#2c3a44', muted: '#5c6a73', accent: '#4f7a94', accent2: '#b9aecb' },
+  },
+  'card-wash-lilac': {
+    name: 'Lilac dusk',
+    theme: 'card-wash',
+    colours: { ground: '#f7f3f6', surface: '#ffffff', text: '#3c2f44', muted: '#6c5d73', accent: '#8a5a9c', accent2: '#e0a58c' },
+  },
+  'card-wash-rose': {
+    name: 'Desert rose',
+    theme: 'card-wash',
+    colours: { ground: '#faf3ee', surface: '#fffdfb', text: '#4b2f2c', muted: '#7a5f5a', accent: '#b5524f', accent2: '#d9b26a' },
+  },
+  'card-photo-charcoal': {
+    name: 'Charcoal',
+    theme: 'card-photo',
+    colours: { ground: '#1b1b1c', surface: '#29292b', text: '#f7f5f0', muted: '#c9c6bf', accent: '#f7f5f0', accent2: '#8b8b8b' },
+  },
+  'card-photo-olive': {
+    name: 'Deep olive',
+    theme: 'card-photo',
+    colours: { ground: '#20241b', surface: '#2d3226', text: '#f5f2e6', muted: '#c8c6b4', accent: '#e3d6a4', accent2: '#6f7a55' },
+  },
+  'card-photo-midnight': {
+    name: 'Midnight',
+    theme: 'card-photo',
+    colours: { ground: '#121826', surface: '#1d2536', text: '#f2f4f8', muted: '#bcc3d1', accent: '#e6cf9a', accent2: '#55688c' },
+  },
+  'card-botanical-sage': {
+    name: 'Sage on white',
+    theme: 'card-botanical',
+    colours: { ground: '#fdfdfa', surface: '#ffffff', text: '#2f3a30', muted: '#5f6b60', accent: '#5f7a62', accent2: '#a9b9a4' },
+  },
+  'card-botanical-ink': {
+    name: 'Ink on cream',
+    theme: 'card-botanical',
+    colours: { ground: '#f8f2e4', surface: '#fffaf0', text: '#2a2622', muted: '#655d54', accent: '#3a342e', accent2: '#b79a6a' },
+  },
+  'card-botanical-terracotta': {
+    name: 'Terracotta',
+    theme: 'card-botanical',
+    colours: { ground: '#fbf5ef', surface: '#ffffff', text: '#40281f', muted: '#735a50', accent: '#a8553a', accent2: '#d9a58a' },
+  },
+  'card-botanical-navy': {
+    name: 'Navy',
+    theme: 'card-botanical',
+    colours: { ground: '#f7f8fa', surface: '#ffffff', text: '#1f2a3d', muted: '#566176', accent: '#2f4a78', accent2: '#9fb2d1' },
+  },
+  'card-bloom-burgundy': {
+    name: 'Burgundy',
+    theme: 'card-bloom',
+    colours: { ground: '#f7f2ec', surface: '#fffdf9', text: '#3d2a2a', muted: '#6e5a58', accent: '#7d2f3c', accent2: '#a7a07c' },
+  },
+  'card-bloom-blush': {
+    name: 'Blush',
+    theme: 'card-bloom',
+    colours: { ground: '#fbf4f1', surface: '#ffffff', text: '#46322f', muted: '#77605c', accent: '#b65f6b', accent2: '#9db59a' },
+  },
+  'card-bloom-blue': {
+    name: 'Blue hydrangea',
+    theme: 'card-bloom',
+    colours: { ground: '#f4f6f9', surface: '#ffffff', text: '#27324a', muted: '#5a657d', accent: '#44609f', accent2: '#8fae9a' },
+  },
+  'card-bloom-autumn': {
+    name: 'Autumn',
+    theme: 'card-bloom',
+    colours: { ground: '#f9f3e7', surface: '#fffcf5', text: '#3f2d1f', muted: '#6f5c4c', accent: '#b3541e', accent2: '#8c8a4a' },
+  },
+  'card-folk-blue': {
+    name: 'Painted blue',
+    theme: 'card-folk',
+    colours: { ground: '#fdfcf8', surface: '#ffffff', text: '#1f2f5c', muted: '#55618a', accent: '#2f4fa8', accent2: '#8ea4de' },
+  },
+  'card-folk-terracotta': {
+    name: 'Clay red',
+    theme: 'card-folk',
+    colours: { ground: '#fbf5ee', surface: '#ffffff', text: '#4a2419', muted: '#7c5a4f', accent: '#b04a2f', accent2: '#e0a07f' },
+  },
+  'card-folk-olive': {
+    name: 'Olive green',
+    theme: 'card-folk',
+    colours: { ground: '#f9f8ef', surface: '#ffffff', text: '#2f3a1f', muted: '#5f6a4c', accent: '#5a7030', accent2: '#b3c189' },
+  },
+  'card-glow-navy': {
+    name: 'Navy and gold',
+    theme: 'card-glow',
+    colours: { ground: '#16213a', surface: '#202d4b', text: '#f4efe2', muted: '#c1c4cf', accent: '#e0bf7a', accent2: '#f1dca8' },
+  },
+  'card-glow-forest': {
+    name: 'Forest and gold',
+    theme: 'card-glow',
+    colours: { ground: '#14291f', surface: '#1e382b', text: '#f3efe0', muted: '#bfc9bd', accent: '#dcbd72', accent2: '#efd9a0' },
+  },
+  'card-glow-plum': {
+    name: 'Plum and rose gold',
+    theme: 'card-glow',
+    colours: { ground: '#2a1626', surface: '#3a2135', text: '#f6ebe9', muted: '#cfbcc6', accent: '#e6ab95', accent2: '#f3cdbd' },
+  },
+  'card-glow-black': {
+    name: 'Black and silver',
+    theme: 'card-glow',
+    colours: { ground: '#0e0e10', surface: '#1b1b1f', text: '#f2f2f2', muted: '#b9b9bf', accent: '#d7d7de', accent2: '#ffffff' },
+  },
+  'card-snapshot-white': {
+    name: 'White and black',
+    theme: 'card-snapshot',
+    colours: { ground: '#ffffff', surface: '#f6f5f2', text: '#1d1d1d', muted: '#5f5f5f', accent: '#1d1d1d', accent2: '#c9c4b8' },
+  },
+  'card-snapshot-cocoa': {
+    name: 'Cream and cocoa',
+    theme: 'card-snapshot',
+    colours: { ground: '#f7f0e4', surface: '#fffaf1', text: '#3e2c22', muted: '#705c50', accent: '#6b4631', accent2: '#c7a98a' },
+  },
+  'card-snapshot-sage': {
+    name: 'Soft sage',
+    theme: 'card-snapshot',
+    colours: { ground: '#eef1ea', surface: '#fbfcf9', text: '#2b332b', muted: '#5b655a', accent: '#4f6650', accent2: '#b4c2ae' },
+  },
+  'card-type-white': {
+    name: 'Black on white',
+    theme: 'card-type',
+    colours: { ground: '#ffffff', surface: '#f4f4f2', text: '#111111', muted: '#5c5c5c', accent: '#111111', accent2: '#e6e2d8' },
+  },
+  'card-type-sage': {
+    name: 'Sage paper',
+    theme: 'card-type',
+    colours: { ground: '#dfe6d8', surface: '#f1f4ec', text: '#26302a', muted: '#55604f', accent: '#26302a', accent2: '#c3d0b9' },
+  },
+  'card-type-espresso': {
+    name: 'Coffee and cream',
+    theme: 'card-type',
+    colours: { ground: '#33241d', surface: '#412f27', text: '#f4e8d6', muted: '#cdbdaa', accent: '#f4e8d6', accent2: '#4a372d' },
+  },
+  'card-type-butter': {
+    name: 'Butter yellow',
+    theme: 'card-type',
+    colours: { ground: '#f6e9a6', surface: '#fbf3c8', text: '#2a2510', muted: '#615a36', accent: '#2a2510', accent2: '#ecd97a' },
+  },
 }
 
 export const presetsFor = (theme: string) => Object.fromEntries(Object.entries(PRESETS).filter(([, p]) => p.theme === theme))
@@ -767,6 +1054,32 @@ export function fixColours(colours: Colours, theme?: string): Colours {
   return fixed
 }
 
+// --------------------------------------------------------------- background
+
+/** Where an uploaded background picture sits. */
+export const BACKGROUND_PLACES = { page: 'Behind the whole page', top: 'At the top, fading out' } as const
+export type BackgroundPlace = keyof typeof BACKGROUND_PLACES
+/**
+ * `veil` is how much of the background colour is laid over the picture, in percent.
+ * It never goes below VEIL.min: under that, text stops being readable on a busy photo.
+ */
+export interface Background { place: BackgroundPlace, veil: number }
+export const VEIL = { min: 50, max: 95, start: 75 } as const
+export const DEFAULT_BACKGROUND: Background = { place: 'page', veil: VEIL.start }
+
+export function normaliseBackground(input: unknown, base: Background = DEFAULT_BACKGROUND): Background {
+  const raw = (input ?? {}) as Record<string, unknown>
+  const place = typeof raw.place === 'string' && raw.place in BACKGROUND_PLACES ? raw.place as BackgroundPlace : base.place
+  const veil = typeof raw.veil === 'number' && Number.isFinite(raw.veil) ? Math.min(VEIL.max, Math.max(VEIL.min, Math.round(raw.veil))) : base.veil
+  return { place, veil }
+}
+
+/**
+ * The stationery styles and the two original ones show a background picture behind everything.
+ * The twenty poster styles keep their drawn opening art on top of it.
+ */
+export const backgroundBehindOpening = (theme: string) => theme === 'nocturne' || theme === 'keepsake' || theme.startsWith('card-')
+
 // ------------------------------------------------------------------- design
 
 export interface Design {
@@ -779,6 +1092,8 @@ export interface Design {
   lettering: Lettering
   /** Theme-specific choices (emblem, backdrop, …). */
   options: Record<string, string>
+  /** How the couple's own background picture is shown, when they uploaded one (it is a photo slot, like the others). */
+  background: Background
   /** Owner-only escape hatch for one-off adjustments. */
   customCss: string
 }
@@ -820,7 +1135,9 @@ export function normaliseDesign(input: unknown, slug: string, previous?: Design)
   }
   // A style brings its own typefaces; changing style starts from them.
   const lettering = normaliseLettering((raw as { lettering?: unknown }).lettering, sameTheme ? previous!.lettering : definition.lettering)
-  return { version: 2, theme, preset, colours, lettering, options, customCss: previous?.customCss ?? '' }
+  // The background picture belongs to the couple, not to a style: it stays when the style changes.
+  const background = normaliseBackground((raw as { background?: unknown }).background, previous?.background)
+  return { version: 2, theme, preset, colours, lettering, options, background, customCss: previous?.customCss ?? '' }
 }
 
 /** A stored design of any age, brought up to date. Unlike a request, its own `customCss` is trusted. */

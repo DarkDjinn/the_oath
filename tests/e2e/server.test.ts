@@ -574,6 +574,30 @@ describe('campaigns and couples', () => {
     expect(removed.photos.hero).toBeNull()
   })
 
+  it('a background picture is one more photo, with its own setting in the design, and a stationery style draws it', async () => {
+    const png = await sharp({ create: { width: 900, height: 1200, channels: 3, background: '#9db59a' } }).png().toBuffer()
+    const before = await (await call(`/api/admin/c/${danaId}`, { cookie: danaCookie })).json()
+    try {
+      const up = await (await call(`/api/admin/c/${danaId}/photos/background`, { method: 'PUT', raw: new Uint8Array(png), headers: { 'content-type': 'image/png' }, cookie: danaCookie })).json()
+      expect(up.photos.background).toBeTruthy()
+      expect((await call(`/photos/${danaId}/background?w=800`)).headers.get('content-type')).toMatch(/^image\//)
+      // the veil is kept where text stays readable; an unknown place falls back
+      const saved = await (await call(`/api/admin/c/${danaId}/design`, { method: 'PUT', json: { theme: 'card-botanical', background: { place: 'top', veil: 3 } }, cookie: danaCookie })).json()
+      expect(saved.design).toMatchObject({ theme: 'card-botanical', preset: 'card-botanical-sage', background: { place: 'top', veil: 50 } })
+      const page = await (await call(`/w/${saved.slug}?draft=1`, { cookie: danaCookie })).text()
+      expect(page).toContain('cd-botanical')
+      expect(page).toContain('inv-bg-top')
+      expect(page).toContain(`/photos/${danaId}/background?w=800`)
+      // changing style keeps the couple's background setting
+      const next = await (await call(`/api/admin/c/${danaId}/design`, { method: 'PUT', json: { theme: 'card-glow' }, cookie: danaCookie })).json()
+      expect(next.design.background).toEqual({ place: 'top', veil: 50 })
+    }
+    finally {
+      await call(`/api/admin/c/${danaId}/photos/background`, { method: 'DELETE', cookie: danaCookie })
+      await call(`/api/admin/c/${danaId}/design`, { method: 'PUT', json: before.design, cookie: danaCookie })
+    }
+  })
+
   it('keeps the last 20 photos to choose again, without duplicates, for the admin only', async () => {
     const lib = async () => (await call(`/api/admin/c/${danaId}/photos/library`, { cookie: danaCookie })).json() as Promise<{ photos: { id: string }[], inUse: Record<string, string | null> }>
     const image = (n: number) => sharp({ create: { width: 30 + n, height: 30, channels: 3, background: { r: (n * 9) % 256, g: 80, b: 120 } } }).png().toBuffer()

@@ -75,4 +75,16 @@ export default {
   // custom CSS (the owner only)
   '(owner only)': '(לבעלים בלבד)',
   'For one-off adjustments to this couple\'s invitation. Applied after the style. Save to see it in the preview.': 'להתאמות חד־פעמיות בהזמנה של הזוג הזה. מוחל אחרי הסגנון. שמרו כדי לראות את התוצאה בתצוגה המקדימה.',
+
+  // background picture
+  'Background picture': 'תמונת רקע',
+  'In use as the background': 'בשימוש כתמונת הרקע',
+  'Use as the background': 'שימוש כתמונת הרקע',
+  'A photo, a texture or a painting behind the whole invitation. Soft, even pictures work best: the text sits on top of it.': 'תמונה, מרקם או ציור מאחורי כל ההזמנה. תמונות רכות ואחידות מתאימות ביותר: הטקסט מונח מעליהן.',
+  'A photo, a texture or a painting behind the invitation. This style keeps its own drawing at the top; the picture shows behind everything under it.': 'תמונה, מרקם או ציור מאחורי ההזמנה. הסגנון הזה שומר על האיור שלו בראש העמוד; התמונה מופיעה מאחורי כל מה שמתחתיו.',
+  'Where the picture sits': 'איפה התמונה מופיעה',
+  'How strongly the picture shows': 'כמה התמונה בולטת',
+  'Faint': 'עדינה',
+  'Strong': 'בולטת',
+  'The picture is always softened with your background colour, so the text stays readable. Check the preview in every language before saving.': 'התמונה תמיד מרוככת בצבע הרקע שלכם, כדי שהטקסט יישאר קריא. בדקו את התצוגה המקדימה בכל השפות לפני השמירה.',
 } satisfies Record<string, string> as Record<string, string>

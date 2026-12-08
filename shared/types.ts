@@ -90,7 +90,8 @@ export interface ImportPreview {
   totals: { rows: number; valid: number; withGuestsAllowed: number; errors: number; warnings: number }
 }
 
-export interface PhotoInfo { hero: string | null; second: string | null }
+/** `background` is the picture behind the page, when the couple added one. */
+export interface PhotoInfo { hero: string | null; second: string | null; background: string | null }
 
 /** One line of an invitation's history, newest first in the admin. */
 export interface InvitationEvent {

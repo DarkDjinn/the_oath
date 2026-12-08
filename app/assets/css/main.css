@@ -103,6 +103,7 @@ a { text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .inv {
   --col: min(100% - 2.5rem, 30rem);
   position: relative;
+  isolation: isolate;
   overflow-x: clip;
   min-height: 100svh;
   background-color: var(--color-ground);

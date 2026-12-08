@@ -10,11 +10,22 @@ import NocturneInvitation from './nocturne/NocturneInvitation.vue'
  * The twenty expansion styles each have their own component (remix/styles/<id>), loaded
  * only when a page uses that style.
  */
+/** The stationery styles share one page; the style is read from the design. */
+const card = defineAsyncComponent(() => import('./card/CardInvitation.vue'))
 const remix = (load: () => Promise<{ default: Component }>) => defineAsyncComponent(load)
 
 export const themeComponents: Record<string, Component> = {
   nocturne: NocturneInvitation,
   keepsake: KeepsakeInvitation,
+  'card-frame': card,
+  'card-wash': card,
+  'card-photo': card,
+  'card-botanical': card,
+  'card-bloom': card,
+  'card-folk': card,
+  'card-glow': card,
+  'card-snapshot': card,
+  'card-type': card,
   'still': remix(() => import('./remix/styles/still/index.vue')),
   'jaffa-sun': remix(() => import('./remix/styles/jaffa-sun/index.vue')),
   'velvet-deco': remix(() => import('./remix/styles/velvet-deco/index.vue')),

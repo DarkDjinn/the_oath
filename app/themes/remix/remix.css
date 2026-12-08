@@ -12,7 +12,11 @@ html.rx-html { background: var(--rx-outside, #1c1d29); }
   --u: calc(100cqw / 375);
   container-type: inline-size;
   position: relative;
+  /* its own stacking context, so a background picture sits above the sheet's colour and below its content */
+  isolation: isolate;
+  /* clip, not hidden: a background picture inside the sheet holds still with position: sticky */
   overflow: hidden;
+  overflow: clip;
   max-width: 475px;
   min-height: 100svh;
   margin: 0 auto;

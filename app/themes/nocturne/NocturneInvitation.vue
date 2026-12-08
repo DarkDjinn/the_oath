@@ -76,7 +76,8 @@ useHead(() => ({
 </script>
 
 <template>
-  <div class="inv" :class="`inv-${lang}`" :style="[vars, backdrop]">
+  <div class="inv" :class="[`inv-${lang}`, { 'inv-has-bg': campaign.photos.background }]" :style="[vars, backdrop]">
+    <InvitationBackground :campaign="campaign" />
     <header class="hero orn-arrive">
       <nav v-if="others.length" class="hero-lang" aria-label="Language">
         <button v-for="o in others" :key="o.id" type="button" class="text-button" :lang="o.id" :dir="o.dir" @click="setLang(o.id)">{{ o.name }}</button>

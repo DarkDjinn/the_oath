@@ -4,7 +4,7 @@ import { defaultContent, rsvpClosed } from '../../shared/campaign'
 import { contrast } from '../../shared/design/colour'
 import { DEFAULT_LETTERING, FONT_ROLES, FONTS, fontsForRole, fontsInUse, letteringVars, normaliseLettering, type FontRole } from '../../shared/design/fonts'
 import { designTokens, tokenVars } from '../../shared/design/tokens'
-import { colourProblems, fixColours, normaliseDesign, PRESETS, readDesign, THEMES } from '../../shared/themes'
+import { colourProblems, DEFAULT_BACKGROUND, fixColours, normaliseDesign, PRESETS, readDesign, THEMES } from '../../shared/themes'
 import { getSession, createSession, verifyPassword } from '../../server/core/auth'
 import {
   contentOf, createCampaign, deleteCampaign, DESIGN_VERSIONS_KEPT, designOf, getCampaign, getCampaignBySlug, listCampaigns, listDesignVersions,
@@ -31,10 +31,10 @@ describe('migration to campaigns', () => {
   it('brings a design saved with a fixed palette up to date, keeping the owner\'s CSS', () => {
     const db = freshDb()
     db.exec('DROP TABLE design_versions; DROP TABLE budget_settings; DROP TABLE budget_lines; DROP TABLE budget_quotes; DROP TABLE budget_quote_effects') // as the database was before these existed
-    db.prepare('UPDATE campaigns SET design = ? WHERE id = 1').run(JSON.stringify({ theme: 'nocturne', options: { emblem: 'wreath', palette: 'bone', backdrop: 'damask', gate: 'gate' }, customCss: '.hero{}' }))
+    db.prepare('UPDATE campaigns SET design = ? WHERE id = 1').run(JSON.stringify({ theme: 'nocturne', options: { emblem: 'wreath', palette: 'bone', backdrop: 'damask', gate: 'gate' }, background: DEFAULT_BACKGROUND, customCss: '.hero{}' }))
     db.pragma('user_version = 6')
     migrate(db)
-    expect(JSON.parse(getCampaign(db, 1).design)).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-bone', colours: PRESETS['nocturne-bone']!.colours, lettering: DEFAULT_LETTERING, options: { emblem: 'wreath', backdrop: 'damask', gate: 'gate' }, customCss: '.hero{}' })
+    expect(JSON.parse(getCampaign(db, 1).design)).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-bone', colours: PRESETS['nocturne-bone']!.colours, lettering: DEFAULT_LETTERING, options: { emblem: 'wreath', backdrop: 'damask', gate: 'gate' }, background: DEFAULT_BACKGROUND, customCss: '.hero{}' })
     expect(listDesignVersions(db, 1)).toEqual([])
   })
 
@@ -289,7 +289,7 @@ describe('design', () => {
 
   it('keeps known choices and falls back to defaults for anything else', () => {
     const d = normaliseDesign({ theme: 'nocturne', options: { emblem: 'wreath', backdrop: 'neon', made: 'up' } }, 'any')
-    expect(d).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-gold', colours: gold, lettering: DEFAULT_LETTERING, options: { emblem: 'wreath', backdrop: 'stars', gate: 'gate' }, customCss: '' })
+    expect(d).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-gold', colours: gold, lettering: DEFAULT_LETTERING, options: { emblem: 'wreath', backdrop: 'stars', gate: 'gate' }, background: DEFAULT_BACKGROUND, customCss: '' })
     expect(normaliseDesign({ theme: 'no-such-theme' }, 'any').theme).toBe('nocturne')
     expect(normaliseDesign({ preset: 'no-such-preset' }, 'any').preset).toBe('nocturne-gold')
   })
@@ -306,7 +306,7 @@ describe('design', () => {
 
   it('reads designs saved before colours were free', () => {
     const old = readDesign({ theme: 'nocturne', options: { emblem: 'moon', palette: 'oxblood', backdrop: 'spires', gate: 'plain' }, customCss: '.x{}' }, 'any')
-    expect(old).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-oxblood', colours: PRESETS['nocturne-oxblood']!.colours, lettering: DEFAULT_LETTERING, options: { emblem: 'moon', backdrop: 'spires', gate: 'plain' }, customCss: '.x{}' })
+    expect(old).toEqual({ version: 2, theme: 'nocturne', preset: 'nocturne-oxblood', colours: PRESETS['nocturne-oxblood']!.colours, lettering: DEFAULT_LETTERING, options: { emblem: 'moon', backdrop: 'spires', gate: 'plain' }, background: DEFAULT_BACKGROUND, customCss: '.x{}' })
     expect(readDesign('not a design', 'any').preset).toBe('nocturne-gold')
   })
 

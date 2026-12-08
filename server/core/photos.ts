@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { join } from 'node:path'
 import type { PhotoInfo } from '../../shared/types'
 
-export const PHOTO_SLOTS = ['hero', 'second'] as const
+export const PHOTO_SLOTS = ['hero', 'second', 'background'] as const
 export type PhotoSlot = typeof PHOTO_SLOTS[number]
 export const PHOTO_WIDTHS = [480, 800, 1200, 1800]
 export const PHOTO_MAX_BYTES = 12 * 1024 * 1024
@@ -31,7 +31,7 @@ export function photoFile(campaignId: number, slot: PhotoSlot): { path: string; 
 
 /** A photo slot is "on" simply because its file exists. The value is a cache-busting version. */
 export function findPhotos(campaignId: number): PhotoInfo {
-  return { hero: photoFile(campaignId, 'hero')?.version ?? null, second: photoFile(campaignId, 'second')?.version ?? null }
+  return { hero: photoFile(campaignId, 'hero')?.version ?? null, second: photoFile(campaignId, 'second')?.version ?? null, background: photoFile(campaignId, 'background')?.version ?? null }
 }
 
 export function removePhoto(campaignId: number, slot: PhotoSlot): void {
@@ -134,7 +134,7 @@ export function useLibraryPhoto(campaignId: number, slot: PhotoSlot, id: string)
 
 /** Which library photo each slot shows (null when the slot is empty or its photo has left the library). */
 export function libraryInUse(campaignId: number): Record<PhotoSlot, string | null> {
-  const out = { hero: null, second: null } as Record<PhotoSlot, string | null>
+  const out = { hero: null, second: null, background: null } as Record<PhotoSlot, string | null>
   for (const slot of PHOTO_SLOTS) {
     const file = photoFile(campaignId, slot)
     const bytes = file && readFileSyncSafe(file.path)

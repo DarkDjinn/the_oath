@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HE_PARTS } from '../../app/admin-i18n/he'
 import { FONT_ROLES, FONTS } from '../../shared/design/fonts'
-import { COLOUR_ROLES, CONTRAST_RULES, PRESETS, THEMES } from '../../shared/themes'
+import { BACKGROUND_PLACES, COLOUR_ROLES, CONTRAST_RULES, PRESETS, THEMES } from '../../shared/themes'
 
 /**
  * The design studio shows text that lives in the catalogue of styles (shared/themes.ts and
@@ -23,6 +23,7 @@ for (const theme of Object.values(THEMES)) {
 CONTRAST_RULES.forEach(rule => catalogue.add(rule.what))
 Object.values(PRESETS).forEach(preset => catalogue.add(preset.name))
 Object.values(COLOUR_ROLES).forEach(label => catalogue.add(label))
+Object.values(BACKGROUND_PLACES).forEach(label => catalogue.add(label))
 Object.values(FONT_ROLES).forEach(role => catalogue.add(role.label))
 // A typeface's own name ("Frank Ruhl Libre") stays as it is; only its description is translated.
 Object.values(FONTS).forEach(font => catalogue.add(font.mood))
