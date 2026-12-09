@@ -14,6 +14,10 @@ const { campaign, api, isOwner, update } = useCampaignAdmin()
 const { t, plain } = useAdminLang()
 
 const themes = themesFor(campaign.value.slug)
+/** The styles in alphabetical order of their names, as shown in the admin's language. */
+const themeList = computed(() => Object.entries(themes)
+  .map(([id, theme]) => ({ id, theme, name: plain(theme.name) }))
+  .sort((a, b) => a.name.localeCompare(b.name, currentAdminLang())))
 const copy = (d: Design): Design => JSON.parse(JSON.stringify(d))
 const draft = reactive<Design>(copy(campaign.value.design))
 const saved = ref(JSON.stringify(draft))
@@ -287,7 +291,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm(plain('You have unsaved 
         <h2>{{ t('Styles') }}</h2>
         <p class="muted">{{ t('A style is a starting point. Pick one, then change anything about it in the other tabs.') }}</p>
         <div v-if="Object.keys(themes).length > 1" class="mt-3 grid gap-2">
-          <button v-for="(theme, id) in themes" :key="id" type="button" class="pick" :class="{ 'is-on': draft.theme === id }" :aria-pressed="draft.theme === id" @click="useTheme(String(id))">
+          <button v-for="{ id, theme } in themeList" :key="id" type="button" class="pick" :class="{ 'is-on': draft.theme === id }" :aria-pressed="draft.theme === id" @click="useTheme(id)">
             <span class="font-semibold">{{ t(theme.name) }}</span>
             <span class="muted block text-[0.8125rem]">{{ t(theme.description) }}</span>
           </button>
